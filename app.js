@@ -1,0 +1,161 @@
+const T = {
+am:{home:'መነሻ',deals:'ቅናሾች',best:'ተፈላጊ ምርቶች',track:'ትዕዛዝ ተከታተል',featured:'የተመረጡ ምርቶች',viewall:'ሁሉንም ይመልከቱ',shopnow:'አሁን ይግዙ',h1:'የሚፈልጉት ሁሉ፣',h2:'በአንድ ቦታ',h3:'ከአርሂቡ በመተማመን ይግዙ',s1:'ማድረስ',s1d:'ወደ አድራሻዎ',s2:'ክፍያ',s2d:'ሲደርስ፣ ቴሌብር ወይም ባንክ',s3:'ድጋፍ',s3d:'በቴሌግራምና ዋትሳፕ',quick:'ፈጣን ሊንኮች',care:'የደንበኛ አገልግሎት',follow:'ይከተሉን',news:'አዳዲስ ቅናሾች በኢሜይል',email:'ኢሜይልዎ',sub:'ተመዝገብ',faq:'ተደጋጋሚ ጥያቄዎች',returns:'የመመለሻ ፖሊሲ',privacy:'የግላዊነት ፖሊሲ',code:'የትዕዛዝ ቁጥር (AR-…)',err_notfound:'ትዕዛዙ አልተገኘም',cats:'ምድቦች',cart:'ጋሪ',wish:'የወደድኩት',acct:'አካውንት',search:'ምርት ይፈልጉ…',all:'ሁሉም',more:'ተጨማሪ',add:'ወደ ጋሪ',etb:'ብር',out:'አልቋል',low:'የቀሩት {n} ብቻ',empty:'ምንም የለም',total:'ጠቅላላ',checkout:'ትዕዛዝ',name:'ስም',phone:'ስልክ (09… / 07…)',address:'አድራሻ',note:'ማስታወሻ (አማራጭ)',method:'የክፍያ ዘዴ',cod:'ሲደርስ',telebirr:'ቴሌብር',bank:'ባንክ',full:'ሙሉ ክፍያ',deposit:'ቀብድ',now:'የሚከፈለው',place:'ትዕዛዝ ላክ',done:'ትዕዛዝዎ ተመዝግቧል',send:'ትዕዛዙን ለሱቁ ለመላክ አንዱን ይጫኑ',copy:'ቅዳ',copied:'ተቀድቷል',payinfo:'ከፍለው ደረሰኙን ይላኩ። ሱቁ ሲያረጋግጥ “ተከፍሏል” ይሆናል።',noacct:'ቁጥሩ ገና አልተለጠፈም፤ ሱቁን ያነጋግሩ',register:'ይመዝገቡ',login:'ይግቡ',pin:'ሚስጥር ቁጥር (PIN፣ 4–6 አሃዝ)',logout:'ውጣ',myorders:'ትዕዛዞቼ',reviews:'ግምገማዎች',write:'ግምገማ ይጻፉ',submit:'ላክ',needlogin:'ለመገምገም ይግቡ',about:'ስለ እኛ',contact:'አግኙን',install:'አፑን ጫን',ios:'በማሰሻው ማውጫ “Add to Home Screen” ይምረጡ',link:'ሊንክ ቅዳ',share:'ያጋሩ',
+ err_invalid:'መረጃውን በትክክል ይሙሉ',err_stock:'በቂ ክምችት የለም',err_gone:'ምርቱ የለም',err_exists:'ስልኩ ተመዝግቧል፤ ይግቡ',err_wrong:'ስልክ ወይም PIN ተሳስቷል',err_too_many:'ብዙ ሙከራ፤ ቆይተው ይሞክሩ',err_auth:'እባክዎ ይግቡ',err_error:'ስህተት ተፈጥሯል',
+ pending:'በመጠባበቅ',confirmed:'ተረጋግጧል',shipped:'ተልኳል',delivered:'ደርሷል',cancelled:'ተሰርዟል',unpaid:'አልተከፈለም',deposit_paid:'ቀብድ ተከፍሏል',paid:'ተከፍሏል',refunded:'ተመላሽ'},
+en:{home:'Home',deals:'Deals',best:'Best Sellers',track:'Track Order',featured:'Featured Products',viewall:'View all products',shopnow:'Shop Now',h1:'Everything You Need,',h2:'All in One Place',h3:'Shop with confidence at ARHIBU',s1:'Delivery',s1d:'To your address',s2:'Payment',s2d:'On delivery, Telebirr or bank',s3:'Support',s3d:'On Telegram and WhatsApp',quick:'Quick Links',care:'Customer Care',follow:'Follow Us',news:'Get new deals by email',email:'Your email address',sub:'Subscribe',faq:'FAQs',returns:'Return Policy',privacy:'Privacy Policy',code:'Order number (AR-…)',err_notfound:'Order not found',cats:'Categories',cart:'Cart',wish:'Wishlist',acct:'Account',search:'Search products…',all:'All',more:'More',add:'Add to cart',etb:'ETB',out:'Sold out',low:'Only {n} left',empty:'Nothing here yet',total:'Total',checkout:'Order',name:'Name',phone:'Phone (09… / 07…)',address:'Address',note:'Note (optional)',method:'Payment method',cod:'On delivery',telebirr:'Telebirr',bank:'Bank',full:'Pay in full',deposit:'Deposit',now:'To pay',place:'Place order',done:'Your order is saved',send:'Tap one to send the order to the shop',copy:'Copy',copied:'Copied',payinfo:'Pay, then send the receipt. It shows “Paid” once the shop confirms.',noacct:'Number not posted yet; contact the shop',register:'Register',login:'Log in',pin:'PIN (4–6 digits)',logout:'Log out',myorders:'My orders',reviews:'Reviews',write:'Write a review',submit:'Send',needlogin:'Log in to review',about:'About us',contact:'Contact',install:'Install app',ios:'Use “Add to Home Screen” in your browser menu',link:'Copy link',share:'Share',
+ err_invalid:'Please fill in the details correctly',err_stock:'Not enough stock',err_gone:'Product unavailable',err_exists:'Phone already registered; log in',err_wrong:'Wrong phone or PIN',err_too_many:'Too many tries; wait a while',err_auth:'Please log in',err_error:'Something went wrong',
+ pending:'Pending',confirmed:'Confirmed',shipped:'Shipped',delivered:'Delivered',cancelled:'Cancelled',unpaid:'Unpaid',deposit_paid:'Deposit paid',paid:'Paid',refunded:'Refunded'}};
+let lang = get('lang','am'), cart = get('cart',{}), wish = get('wish',[]), user = get('user',null), S, q = '', cat = '', slide = 0, timer, installEv, placed;
+const t = k => T[lang][k] || k, L = (o,a,e) => o[lang === 'am' ? a : e] || o[a] || o[e], etb = n => `${money(n)} ${t('etb')}`;
+const prod = id => S.products.find(p => p.id === id);
+const oops = e => toast(T[lang]['err_' + e.message] || t('err_error'));
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; });
+const stockTag = p => p.stock < 1 ? `<span class="out">${t('out')}</span>` : p.stock <= 5 ? `<span class="low">⚠ ${t('low').replace('{n}',p.stock)}</span>` : '';
+const priceTag = p => `<div class="price"><b>${etb(p.final)}</b>${p.discount ? `<s>${money(p.price)}</s>` : ''}</div>`;
+const photo = (u,p) => u ? `<img src="${esc(u)}" alt="${esc(L(p,'nameAm','nameEn'))}" loading="lazy">` : '🛍️';
+const card = p => `<div class="card"><a href="#/p/${p.id}"><div class="frame">${photo(p.photos[0],p)}</div></a>${p.discount?`<span class="off">-${p.discount}%</span>`:''}
+<button class="heart" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button><a href="#/p/${p.id}">${esc(L(p,'nameAm','nameEn'))}</a>
+${p.count?`<span class="stars">★ ${p.rating.toFixed(1)} <span class="mut">(${p.count})</span></span>`:''}${priceTag(p)}${stockTag(p)}
+<button data-add="${p.id}" ${p.stock<1?'disabled':''}>${t('add')}</button></div>`;
+const grid = a => a.length ? `<div class="grid">${a.map(card).join('')}</div>` : `<p class="mut">${t('empty')}</p>`;
+const catTile = c => `<a class="tile ${cat===c.id?'on':''}" href="#/" data-cat="${c.id}">${c.image?`<img src="${esc(c.image)}" alt="">`:`<div class="pic">${esc(c.icon)}</div>`}<span>${esc(L(c,'am','en'))}</span></a>`;
+const filtered = () => S.products.filter(p => (!cat || p.category===cat) && (p.nameAm+' '+p.nameEn+' '+p.descAm+' '+p.descEn).toLowerCase().includes(q.toLowerCase()));
+const head = (title, link) => `<div class="head"><h2>★ ${title}</h2>${link?`<a href="#/all">${t('viewall')} →</a>`:''}</div>`;
+function home() {
+  return `<div id="board"></div>
+  <div class="tiles">${S.categories.slice(0,6).map(catTile).join('')}<a class="tile" href="#/cats"><div class="pic">➕</div><span>${t('more')}</span></a></div>
+  <div id="results">${head(q || cat ? (L(S.categories.find(c=>c.id===cat)||{},'am','en') || t('all')) : t('featured'), true)}<div id="list">${grid(q || cat ? filtered() : S.products.slice(-10).reverse())}</div></div>
+  <div class="strip">${[['🚚','s1'],['🛡️','s2'],['🎧','s3']].map(([i,k])=>`<div><i>${i}</i><p><b>${t(k)}</b><br>${t(k+'d')}</p></div>`).join('')}</div>`;
+}
+function board() {
+  const el = $('#board'); clearTimeout(timer); if (!el) return;
+  const b = S.banners;
+  if (!b.length) { el.className = 'board hero'; el.innerHTML = `<div><h1>${t('h1')}<span>${t('h2')}</span></h1><p><b>${t('h3')}</b></p><a class="btn" href="#/all">${t('shopnow')} →</a></div><img src="hero.jpg" alt="">`; return; }
+  el.className = 'board';
+  const x = b[slide % b.length], next = () => { slide++; board(); };
+  el.innerHTML = (x.video ? `<video src="${esc(x.src)}" autoplay muted playsinline ${b.length<2?'loop':''}></video>` : `<img src="${esc(x.src)}" alt="">`) + `<div class="dots">${b.map((_,i)=>`<i class="${i===slide%b.length?'on':''}"></i>`).join('')}</div>`;
+  if (b.length > 1) x.video ? ($('video',el).onended = next, timer = setTimeout(next, 30000)) : timer = setTimeout(next, 4500);
+}
+function shell(page) {
+  const s = S.settings, n = Object.values(cart).reduce((a,b)=>a+b,0), logo = esc(s.logo || 'logo.png');
+  const nav = [['','home','🏠'],['deals','deals','🏷️'],['best','best','★'],['track','track','🚚'],['about','about','ℹ️'],['contact','contact','📞']];
+  if (!$('.search')) $('#top').innerHTML = `<div class="wrap"><a class="brand" href="#/"></a><form class="search" id="searchf"><input id="q" type="search"><button aria-label="search">🔍</button></form><div class="hlinks"></div><button id="share" class="ghost" aria-label="share">⤴</button><button id="lang" class="ghost"></button></div><div class="menu"></div>`;
+  $('.brand').innerHTML = `<img src="${logo}" alt="ARHIBU Market"><b>አርሂቡ<small>Shop Globally. Live Better.</small></b>`;
+  $('#q').placeholder = t('search'); if (document.activeElement !== $('#q')) $('#q').value = q; $('#lang').textContent = lang === 'am' ? 'EN' : 'አማ';
+  $('.hlinks').innerHTML = `<a href="#/account">👤 ${t('acct')}</a><a href="#/wish">♡ ${t('wish')} (${wish.length})</a><a href="#/cart">🛒 ${t('cart')} (${n})</a>`;
+  $('.menu').innerHTML = `<a class="allc" href="#/cats">☰ ${t('cats')}</a>` + nav.map(([h,k,i])=>`<a href="#/${h}" class="${page===h?'on':''}">${i} ${t(k)}</a>`).join('');
+  const link = (h,k) => `<a href="#/${h}">${t(k)}</a>`, info = (h,k,field) => s[field+'Am'] || s[field+'En'] ? link(h,k) : '';
+  const social = [['Telegram',`https://t.me/${s.telegram}`],['Facebook',s.facebook],['YouTube',s.youtube],['TikTok',s.tiktok],['Instagram',s.instagram]].filter(x=>x[1]);
+  if (document.activeElement?.name !== 'email') $('#foot').innerHTML = `<div class="cols"><div><img src="${logo}" alt=""></div><div><h4>${t('quick')}</h4>${link('','home')}${link('deals','deals')}${link('best','best')}${link('about','about')}</div>
+  <div><h4>${t('care')}</h4>${link('contact','contact')}${link('track','track')}${info('faq','faq','faq')}${info('returns','returns','return')}${info('privacy','privacy','privacy')}</div>
+  <div><h4>${t('follow')}</h4>${social.map(([a,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${a}</a>`).join('')}</div>
+  <form id="subf"><h4>${t('news')}</h4><input name="email" type="email" required placeholder="${t('email')}"><button>${t('sub')}</button></form></div><div class="copy">© ${new Date().getFullYear()} ARHIBU Market · አርሂቡ</div>`;
+}
+function detail(id) {
+  const p = prod(id); if (!p) return `<p>${t('err_gone')}</p>`;
+  loadReviews(id);
+  return `<div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${photo(u,p)}</div>`).join('')}</div>
+  <div class="box"><h2>${esc(L(p,'nameAm','nameEn'))}</h2>${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}
+  <p style="white-space:pre-wrap">${esc(L(p,'descAm','descEn'))}</p><div class="row"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
+  <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<form id="rform" data-id="${p.id}"><h4>${t('write')}</h4><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text"></textarea><button>${t('submit')}</button></form>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div>`;
+}
+async function loadReviews(id) {
+  const a = await api('/api/reviews/'+id).catch(()=>[]), el = $('#rev');
+  if (el) el.innerHTML = a.map(r=>`<p><span class="stars">${'★'.repeat(r.stars)}</span> <b>${esc(r.name)}</b><br>${esc(r.text)}</p>`).join('') || `<p class="mut">${t('empty')}</p>`;
+}
+function cartView() {
+  const items = Object.entries(cart).filter(([id]) => prod(id));
+  if (!items.length) return `<h2>${t('cart')}</h2><p class="mut">${t('empty')}</p>`;
+  const total = items.reduce((s,[id,n]) => s + prod(id).final*n, 0), s = S.settings, f = get('form',{});
+  return `<h2>${t('cart')}</h2>${items.map(([id,n])=>{const p=prod(id);return `<div class="box row"><div class="grow"><b>${esc(L(p,'nameAm','nameEn'))}</b><br>${etb(p.final)} ${stockTag(p)}</div>
+  <button class="light" data-qty="${id}" data-d="-1">−</button><b>${n}</b><button class="light" data-qty="${id}" data-d="1">+</button><button class="light" data-qty="${id}" data-d="-999999">🗑</button></div>`}).join('')}
+  <form class="box" id="order"><h3>${t('total')}: ${etb(total)}</h3>
+  <input name="name" required placeholder="${t('name')}" value="${esc(f.name||user?.name)}"><input name="phone" type="tel" required placeholder="${t('phone')}" value="${esc(f.phone||user?.phone)}">
+  <input name="address" required placeholder="${t('address')}" value="${esc(f.address)}"><textarea name="note" placeholder="${t('note')}"></textarea>
+  <b>${t('method')}</b><select name="method"><option value="cod">${t('cod')}</option><option value="telebirr">${t('telebirr')}</option><option value="bank">${t('bank')}</option></select>
+  <label><input type="radio" name="plan" value="full" checked>${t('full')} (${etb(total)})</label><br><label><input type="radio" name="plan" value="deposit">${t('deposit')} ${s.depositPct}% (${etb(Math.ceil(total*s.depositPct/100))})</label>
+  <button class="full">${t('place')}</button></form>`;
+}
+const message = o => [`ARHIBU ${o.code}`, ...o.items.map(i=>`• ${L(i,'nameAm','nameEn')} × ${i.qty} = ${etb(i.price*i.qty)}`), `${t('total')}: ${etb(o.total)}`,
+  `${t('method')}: ${t(o.method)} — ${t(o.plan)} (${etb(o.due)})`, `${t('name')}: ${o.name}`, `📞 ${o.phone}`, `📍 ${o.address}`, o.note].filter(Boolean).join('\n');
+function payBox(o) {
+  const s = S.settings; if (o.method === 'cod' && o.plan === 'full') return '';
+  const rows = [];
+  if (o.method !== 'bank' && s.telebirr) rows.push(['Telebirr', s.telebirr, s.telebirrName]);
+  if (o.method !== 'telebirr' && s.bankAccount) rows.push([s.bank, s.bankAccount, s.bankName]);
+  return `<div class="box"><h3>${t('now')}: ${etb(o.due)}</h3>${rows.map(([a,n,h])=>`<div class="row"><div class="grow">${esc(a)}: <b>${esc(n)}</b><br><span class="mut">${esc(h)}</span></div><button class="light" data-copy="${esc(n)}">${t('copy')}</button></div>`).join('') || `<p>${t('noacct')}</p>`}<p class="mut">${t('payinfo')}</p></div>`;
+}
+function doneView() {
+  if (!placed) return home();
+  const m = encodeURIComponent(message(placed)), s = S.settings;
+  return `<div class="box"><h2>✅ ${t('done')}</h2><h1>${esc(placed.code)}</h1><p>${t('send')}</p>
+  <a class="btn alt full" target="_blank" rel="noopener" href="https://t.me/${esc(s.telegram)}?text=${m}">Telegram @${esc(s.telegram)}</a>
+  <a class="btn full" style="background:#16a34a" target="_blank" rel="noopener" href="https://wa.me/251${esc(s.whatsapp.replace(/^0/,''))}?text=${m}">WhatsApp ${esc(s.whatsapp)}</a>
+  <button class="light full" data-copy="${esc(message(placed))}">${t('copy')}</button></div>${payBox(placed)}`;
+}
+function account() {
+  const links = `<div class="box"><div class="row"><a class="btn light" href="#/about">${t('about')}</a><a class="btn light" href="#/contact">${t('contact')}</a><button class="alt" id="install">⬇ ${t('install')}</button></div></div>`;
+  if (!user) return `<form class="box" id="auth"><h2>${t('acct')}</h2><input name="name" placeholder="${t('name')}"><input name="phone" type="tel" required placeholder="${t('phone')}"><input name="pin" type="password" inputmode="numeric" required placeholder="${t('pin')}">
+  <div class="row"><button name="a" value="register" class="grow">${t('register')}</button><button name="a" value="login" class="grow alt">${t('login')}</button></div></form>${links}`;
+  api('/api/my-orders',{token:user.token}).then(a => { const el = $('#orders'); if (el) el.innerHTML = a.map(o=>`<div class="box"><b>${esc(o.code)}</b> · ${new Date(o.at).toLocaleDateString()}<br>${o.items.map(i=>`${esc(L(i,'nameAm','nameEn'))} × ${i.qty}`).join(', ')}<br><b>${etb(o.total)}</b><br><span class="mut">${t(o.status)} · ${t(o.payment)}</span></div>`).join('') || `<p class="mut">${t('empty')}</p>`; })
+    .catch(e => { if (e.status === 401) { user = null; put('user',null); render(); } });
+  return `<div class="box row"><div class="grow"><h2>${esc(user.name)}</h2>${esc(user.phone)}</div><button class="light" id="logout">${t('logout')}</button></div><h3>${t('myorders')}</h3><div id="orders"></div>${links}`;
+}
+const shareView = () => `<div class="box"><h2>${t('share')}</h2><img class="qr" src="${qrData()}" alt="QR"><button class="full" data-copy="${siteUrl()}">${t('link')}</button>
+<a class="btn alt full" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(siteUrl())}">Telegram</a><a class="btn full" style="background:#16a34a" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(siteUrl())}">WhatsApp</a></div>`;
+function render() {
+  const [, page = '', id] = location.hash.split('/'), s = S.settings;
+  const text = (k,f) => () => `<div class="box"><h2>${t(k)}</h2><p style="white-space:pre-wrap">${esc(L(s,f+'Am',f+'En'))}</p></div>`;
+  const list = (k,a) => () => head(t(k)) + grid(a());
+  const views = { '':home,
+    all:list('featured',()=>filtered()), deals:list('deals',()=>S.products.filter(p=>p.discount).sort((a,b)=>b.discount-a.discount)), best:list('best',()=>S.products.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold)),
+    faq:text('faq','faq'), returns:text('returns','return'), privacy:text('privacy','privacy'),
+    track:()=>`<form class="box" id="trackf"><h2>${t('track')}</h2><input name="code" required placeholder="${t('code')}"><input name="phone" type="tel" required placeholder="${t('phone')}"><button>${t('track')}</button><div id="tres"></div></form>`, p:()=>detail(id), cart:cartView, done:doneView, account, share:shareView,
+    cats:()=>`<h2>${t('cats')}</h2><div class="grid">${S.categories.map(catTile).join('')}</div>`,
+    wish:()=>`<h2>${t('wish')}</h2>${grid(S.products.filter(p=>wish.includes(p.id)))}`,
+    about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${esc(L(s,'aboutAm','aboutEn'))}</p></div>`,
+    contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p></div>` };
+  $('#view').innerHTML = (views[page] || home)(); board();
+  document.documentElement.lang = lang; shell(page); tabs();
+}
+function tabs() {
+  const page = location.hash.split('/')[1] || '', n = Object.values(cart).reduce((a,b)=>a+b,0);
+  $('#tabs').innerHTML = [['','🏠','home'],['cats','▦','cats'],['cart','🛒','cart',n],['wish','♥','wish',wish.length],['account','👤','acct']]
+    .map(([h,i,k,c])=>`<a href="#/${h}" class="${page===h?'on':''}"><i>${i}</i>${t(k)}${c?`<em>${c}</em>`:''}</a>`).join('');
+}
+function setQty(id, n) { const p = prod(id); n = Math.min(n, p?.stock || 0); n > 0 ? cart[id] = n : delete cart[id]; put('cart',cart); }
+document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; const h = location.hash.split('/')[1] || ''; if (h && h !== 'all') location.hash = '#/all'; else if ($('#list')) $('#list').innerHTML = grid(filtered()); else $('#view .grid, #view > .mut')?.replaceWith(document.createRange().createContextualFragment(grid(filtered()))); }
+  const f = e.target.closest('#order'); if (f) put('form', Object.fromEntries(['name','phone','address'].map(k=>[k,f.elements[k].value]))); });
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-add],[data-wish],[data-qty],[data-cat],[data-copy],#lang,#share,#logout,#install'); if (!b) return;
+  const d = b.dataset;
+  if (d.add) { const have = cart[d.add] || 0; if (have >= prod(d.add).stock) return toast(t('err_stock')); setQty(d.add, have+1); tabs(); shell(location.hash.split('/')[1] || ''); return toast('✓ ' + t('cart')); }
+  if (d.copy) { try { await navigator.clipboard.writeText(d.copy); toast(t('copied')); } catch { prompt(t('copy'), d.copy); } return; }
+  if (d.cat !== undefined) { cat = cat === d.cat ? '' : d.cat; q = ''; return location.hash === '#/' ? render() : void (location.hash = '#/'); }
+  if (b.id === 'share') return void (location.hash = '#/share');
+  if (b.id === 'install') { if (installEv) { installEv.prompt(); installEv = null; } else toast(t('ios')); return; }
+  if (d.wish) { wish = wish.includes(d.wish) ? wish.filter(x=>x!==d.wish) : [...wish,d.wish]; put('wish',wish); }
+  if (d.qty) setQty(d.qty, cart[d.qty] + Number(d.d));
+  if (b.id === 'lang') { lang = lang === 'am' ? 'en' : 'am'; put('lang',lang); }
+  if (b.id === 'logout') { user = null; put('user',null); }
+  render();
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, data = Object.fromEntries(new FormData(f)), btn = e.submitter || $('button',f); if (!btn) return; btn.disabled = true;
+  try {
+    if (f.id === 'searchf') { if ((location.hash.split('/')[1]||'') !== 'all') location.hash = '#/all'; }
+    if (f.id === 'subf') { await api('/api/subscribe', {method:'POST', body:data}); f.reset(); toast('✓'); }
+    if (f.id === 'trackf') { const o = await api('/api/track', {method:'POST', body:data}); $('#tres').innerHTML = `<h3>${esc(o.code)}</h3><p>${t(o.status)} · ${t(o.payment)}<br>${etb(o.total)}</p>`; }
+    if (f.id === 'auth') { user = await api('/api/'+btn.value, {method:'POST', body:data}); put('user',user); render(); }
+    if (f.id === 'rform') { await api('/api/reviews/'+f.dataset.id, {method:'POST', body:{...data, stars:Number(data.stars)}, token:user.token}); await load(); }
+    if (f.id === 'order') {
+      placed = await api('/api/orders', {method:'POST', token:user?.token, body:{...data, items:Object.entries(cart).filter(([id])=>prod(id)).map(([id,qty])=>({id,qty}))}});
+      cart = {}; put('cart',cart); await load(false); location.hash = '#/done';
+    }
+  } catch (err) { oops(err); if (['stock','gone'].includes(err.message)) { await load(false); if (err.id) setQty(err.id, cart[err.id]||0); render(); } }
+  btn.disabled = false;
+});
+async function load(draw = true) { S = await api('/api/shop'); if (draw) render(); }
+addEventListener('hashchange', () => { render(); scrollTo(0,0); });
+load().catch(() => $('#view').textContent = CONFIG.url.includes('YOUR-') ? '⚠ docs/config.js ውስጥ የ Supabase URL እና ቁልፍ ያስገቡ' : '⚠ ከአገልጋዩ ጋር መገናኘት አልተቻለም');
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

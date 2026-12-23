@@ -1,0 +1,104 @@
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const money = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+const siteUrl = () => new URL('.', location.href).href.split('#')[0];
+function qrData() {
+  const q = qrcode(0, 'M'); q.addData(siteUrl()); q.make();
+  const n = q.getModuleCount(), s = 10, c = document.createElement('canvas'); c.width = c.height = (n + 4) * s;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#101C38';
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 2) * s, (r + 2) * s, s, s);
+  return c.toDataURL('image/png');
+}
+
+// ---------- Supabase ----------
+const fail = (code, extra) => Object.assign(new Error(code), extra, { status: code === 'auth' ? 401 : 400 });
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+async function sb(path, { method = 'POST', body, token, raw, type } = {}) {
+  const k = CONFIG.key, headers = { apikey: k };
+  const bearer = token || (k.startsWith('eyJ') ? k : null); if (bearer) headers.authorization = 'Bearer ' + bearer;
+  if (body) headers['content-type'] = type || 'application/json';
+  const r = await fetch(CONFIG.url + path, { method, headers, body: raw ? body : body && JSON.stringify(body) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'auth' : r.status === 429 ? 'too_many' : r.status === 413 ? 'toobig' : 'error', { http: r.status, detail: d });
+  return d;
+}
+async function rpc(fn, p = {}, token) {
+  const d = await sb('/rest/v1/rpc/' + fn, { body: { p }, token });
+  if (d && d.error) throw fail(d.error, d);
+  return d;
+}
+// admin session: access token lasts about an hour, so renew it with the refresh token
+async function signIn(grant, body) {
+  const d = await sb('/auth/v1/token?grant_type=' + grant, { body });
+  ss.set('adm', d.access_token); ss.set('admref', d.refresh_token); return d.access_token;
+}
+async function asAdmin(run) {
+  try { return await run(ss.get('adm')); }
+  catch (e) { if (e.status !== 401 || !ss.get('admref')) throw e;
+    let t; try { t = await signIn('refresh_token', { refresh_token: ss.get('admref') }); } catch { throw fail('auth'); }
+    return run(t); }
+}
+const admin = p => asAdmin(t => rpc('admin_api', p, t));
+const adminEmail = phone => { const m = String(phone).replace(/[\s-]/g, '').match(/^(?:\+?251|0)?([79]\d{8})$/); return (m ? '0' + m[1] : 'x') + '@arhibu.admin'; };
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+async function upload(file, video) {
+  const ext = EXT[file.type];
+  if (!ext || (!video && file.type.startsWith('video'))) throw fail('filetype');
+  if (file.size > 25 * 1024 * 1024) throw fail('toobig');
+  const name = crypto.randomUUID() + '.' + ext;
+  await asAdmin(t => sb('/storage/v1/object/media/' + name, { body: file, raw: true, type: file.type, token: t }));
+  return CONFIG.url + '/storage/v1/object/public/media/' + name;
+}
+function removeFiles(urls = []) {
+  const names = urls.filter(u => u && u.startsWith(CONFIG.url)).map(u => u.split('/').pop());
+  if (names.length) asAdmin(t => sb('/storage/v1/object/media', { method: 'DELETE', body: { prefixes: names }, token: t })).catch(() => {});
+}
+async function change(p) { const d = await admin(p); removeFiles(d.remove); return d; }
+
+// the pages call api('/api/…'); this maps those calls to Supabase
+async function api(url, { method = 'GET', body = {}, token } = {}) {
+  const [, , a, b, c, d] = url.split('/');
+  if (a === 'shop') return rpc('shop_data');
+  if (a === 'reviews') return method === 'GET' ? rpc('reviews_list', { id: b }) : rpc('add_review', { ...body, id: b, token });
+  if (a === 'register') return rpc('register_customer', body);
+  if (a === 'login') return rpc('login_customer', body);
+  if (a === 'my-orders') return rpc('my_orders', { token });
+  if (a === 'orders') return rpc('place_order', { ...body, token });
+  if (a === 'track') return rpc('track_order', body);
+  if (a === 'subscribe') return rpc('subscribe', body);
+  if (a !== 'admin') throw fail('invalid');
+  if (b === 'login') {
+    try { return { token: await signIn('password', { email: adminEmail(body.phone), password: body.password }) }; }
+    catch (e) { throw fail(e.http === 429 ? 'too_many' : e.http ? 'wrong' : 'error'); }
+  }
+  if (b === 'all') return admin({ act: 'all' });
+  if (method === 'DELETE') return change({ act: 'delete', kind: b, id: c });
+  if (b === 'orders') return admin({ ...body, act: 'order', id: c });
+  if (b === 'products') {
+    const f = Object.fromEntries([...body].filter(([k]) => k !== 'photos'));
+    const files = body.getAll('photos').filter(x => x.size), keep = JSON.parse(f.keep || '[]'); delete f.keep;
+    if (keep.length + files.length > 8) throw fail('max');
+    const added = []; for (const x of files) added.push(await upload(x));
+    const data = { ...f, hidden: f.hidden === 'true', nameEn: f.nameEn || f.nameAm, descEn: f.descEn || f.descAm, photos: [...keep, ...added] };
+    try { return await change({ act: 'product', id: c || '', data }); } catch (e) { removeFiles(added); throw e; }
+  }
+  if (b === 'banners' && c) return admin({ ...body, act: 'banner', id: c });
+  if (b === 'banners' || b === 'logo' || d === 'image') {
+    const src = await upload(body.get('file'), b === 'banners');
+    try { return await change({ act: b === 'banners' ? 'banner_add' : b === 'logo' ? 'logo' : 'category_image', id: c, src }); } catch (e) { removeFiles([src]); throw e; }
+  }
+  if (b === 'categories') return admin({ ...body, act: 'category' });
+  if (b === 'settings') return admin({ act: 'settings', data: body });
+  if (b === 'reset-pin') return admin({ act: 'reset_pin', id: c });
+  if (b === 'password') {
+    if (String(body.password).length < 8) throw fail('wrong');
+    const email = JSON.parse(atob(ss.get('adm').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email;
+    let t; try { t = await signIn('password', { email, password: body.old }); } catch { throw fail('wrong'); }
+    await sb('/auth/v1/user', { method: 'PUT', body: { password: body.password }, token: t });
+    return { ok: true };
+  }
+  throw fail('invalid');
+}

@@ -1,0 +1,87 @@
+let token, D, tab = 'orders', edit = null;
+token = ss.get('adm');
+const ST = {pending:'በመጠባበቅ',confirmed:'ተረጋግጧል',shipped:'ተልኳል',delivered:'ደርሷል',cancelled:'ተሰርዟል'};
+const PY = {unpaid:'አልተከፈለም',deposit_paid:'ቀብድ ተከፍሏል',paid:'ተከፍሏል',refunded:'ተመላሽ'};
+const METHOD = {cod:'ሲደርስ',telebirr:'ቴሌብር',bank:'ባንክ'};
+const ERR = {wrong:'ስልክ ወይም የይለፍ ቃል ተሳስቷል',stock:'በቂ ክምችት የለም',used:'ምድቡ ምርት አለው',max:'ከፍተኛው ቁጥር ደርሷል',filetype:'የፋይሉ ዓይነት አይፈቀድም (JPG, PNG, WEBP፣ ለባነር MP4/WEBM)',toobig:'ፋይሉ ከ25MB በላይ ነው',invalid:'መረጃውን ይፈትሹ',too_many:'ብዙ ሙከራ፤ ቆይተው ይሞክሩ'};
+const opts = (o, v) => Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
+const call = (u, method, body) => api('/api/admin'+u, {method, body, token});
+async function load() {
+  if (!token) return draw();
+  try { D = await call('/all'); draw(); } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
+}
+const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
+const V = {
+orders: () => D.orders.map(o=>`<div class="box"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span></div>
+  ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut">${esc(o.note)}</i>
+  <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
+  <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>',
+products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
+  return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
+  <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
+  <textarea name="descAm" placeholder="መግለጫ">${esc(p.descAm)}</textarea><textarea name="descEn" placeholder="Description">${esc(p.descEn)}</textarea>
+  <label>ምድብ<select name="category">${D.categories.map(c=>`<option value="${c.id}" ${c.id===p.category?'selected':''}>${esc(c.am)}</option>`).join('')}</select></label>
+  <div class="row"><label class="grow">ዋጋ<input name="price" type="number" min="1" step="0.01" required value="${p.price??''}"></label><label class="grow">ቅናሽ %<input name="discount" type="number" min="0" max="90" value="${p.discount}"></label><label class="grow">ክምችት<input name="stock" type="number" min="0" required value="${p.stock}"></label></div>
+  <div class="row">${p.photos.map(u=>`<label><img class="thumb" src="${esc(u)}"><br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
+  <label>ፎቶዎች (እስከ 8)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+  <label><input type="checkbox" id="hid" ${p.hidden?'checked':''}>ደብቅ</label><button class="full">አስቀምጥ</button>${edit?'<button type="button" class="light full" data-edit="">ሰርዝ (ማስተካከሉን)</button>':''}</form>
+  ${D.products.map(p=>`<div class="box row">${p.photos[0]?`<img class="thumb" src="${esc(p.photos[0])}">`:''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
+banners: () => `<form class="box" id="banner"><h3>ባነር (16:9፣ እስከ 10) — ${D.banners.length}/10</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"><button>ጫን</button></form>
+  ${D.banners.map(b=>`<div class="box"><div class="board">${b.video?`<video src="${esc(b.src)}" controls muted></video>`:`<img src="${esc(b.src)}">`}</div><div class="row"><button data-ban="${b.id}" data-v='{"move":-1}' class="light">↑</button><button data-ban="${b.id}" data-v='{"move":1}' class="light">↓</button><button data-ban="${b.id}" data-v='{"active":${!b.active}}' class="${b.active?'alt':'light'}">${b.active?'በርቷል':'ጠፍቷል'}</button><button class="light" data-del="/banners/${b.id}">🗑</button></div></div>`).join('')}`,
+categories: () => [...D.categories, {id:'',am:'',en:'',icon:''}].map(c=>`<form class="box row cform"><input type="hidden" name="id" value="${c.id}"><input style="width:70px" name="icon" value="${esc(c.icon)}" placeholder="🏷️"><input class="grow" name="am" value="${esc(c.am)}" placeholder="አዲስ ምድብ" required><input class="grow" name="en" value="${esc(c.en)}" placeholder="English" required><button>${c.id?'✓':'＋'}</button>${c.id?`<button type="button" class="light" data-del="/categories/${c.id}">🗑</button><label class="grow">ፎቶ <input type="file" data-cimg="${c.id}" accept="image/jpeg,image/png,image/webp"></label>`:''}</form>`).join(''),
+report: () => {
+  const sold = D.orders.filter(o=>o.status!=='cancelled' && (o.payment==='paid'||o.status==='delivered') && o.payment!=='refunded');
+  const sum = a => a.reduce((s,o)=>s+o.total,0), since = d => sold.filter(o=>o.at > Date.now()-d*864e5);
+  const top = {}; sold.forEach(o=>o.items.forEach(i=>{ const x = top[i.nameAm] ||= [0,0]; x[0]+=i.qty; x[1]+=i.qty*i.price; }));
+  return `<div class="box"><p class="mut">የደረሱ ወይም ሙሉ የተከፈሉ ትዕዛዞች</p>${[['24 ሰዓት',since(1)],['7 ቀን',since(7)],['30 ቀን',since(30)],['ሁሉም',sold]].map(([l,a])=>`<p>${l}: <b>${money(sum(a))} ብር</b> (${a.length} ትዕዛዝ)</p>`).join('')}</div>
+  <div class="box scroll"><table><tr><th>ምርት</th><th>ብዛት</th><th>ብር</th></tr>${Object.entries(top).sort((a,b)=>b[1][0]-a[1][0]).map(([n,[q,v]])=>`<tr><td>${esc(n)}</td><td>${q}</td><td>${money(v)}</td></tr>`).join('')}</table></div>`; },
+customers: () => `<div class="box scroll"><table><tr><th>ስም</th><th>ስልክ</th><th>ትዕዛዝ</th><th></th></tr>${D.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${c.orders}</td><td><button class="light" data-pin="${c.id}">አዲስ PIN</button></td></tr>`).join('')}</table></div>`,
+reviews: () => D.reviews.map(r=>`<div class="box row"><div class="grow"><span class="stars">${'★'.repeat(r.stars)}</span> <b>${esc(r.name)}</b> — ${esc(D.products.find(p=>p.id===r.productId)?.nameAm)}<br>${esc(r.text)}</div><button class="light" data-del="/reviews/${r.id}">🗑</button></div>`).join('') || '<p>ግምገማ የለም</p>',
+subscribers: () => `<div class="box">${D.subscribers.map(esc).join('<br>') || 'የለም'}</div>`,
+share: () => `<div class="box"><img class="qr" src="${qrData()}"><a class="btn full" href="${qrData()}" download="arhibu-qr.png">QR እንደ ምስል አስቀምጥ</a><button class="alt full" data-link>ሊንክ ቅዳ</button></div>`,
+settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<textarea name="${k}">${esc(s[k])}</textarea>`:`<input name="${k}" value="${esc(s[k])}">`}</label>`;
+  return `<form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
+  <h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
+  <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
+  <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
+};
+const TABS = {orders:'ትዕዛዞች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+function draw() {
+  $('#out').hidden = !token;
+  $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
+    : `<div class="atabs">${Object.entries(TABS).map(([k,l])=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${l}</button>`).join('')}</div>${V[tab]()}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  try {
+    if (b.classList.contains('eye')) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; return; }
+    if (b.id === 'out') { token = null; try { sessionStorage.removeItem('adm'); sessionStorage.removeItem('admref'); } catch {} return draw(); }
+    if (d.tab) { tab = d.tab; edit = null; return load(); }
+    if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
+    if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }
+    if (d.del) { if (!confirm('ይሰረዝ?')) return; await call(d.del,'DELETE'); return load(); }
+    if (d.ban) { await call('/banners/'+d.ban,'PUT',JSON.parse(d.v)); return load(); }
+    if (d.pin && confirm('ለዚህ ደንበኛ አዲስ PIN ይፈጠር? (ማንነቱን በስልክ ያረጋግጡ)')) alert('አዲሱ PIN: ' + (await call('/reset-pin/'+d.pin,'POST')).pin);
+  } catch (err) { toast(ERR[err.message] || 'ስህተት'); }
+});
+document.addEventListener('change', async e => {
+  const d = e.target.dataset;
+  if (d.cimg && e.target.files[0]) { const fd = new FormData(); fd.set('file', e.target.files[0]); try { await call('/categories/'+d.cimg+'/image','POST',fd); toast('✓'); } catch (err) { toast(ERR[err.message] || 'ስህተት'); } return load(); }
+  if (!d.order) return;
+  try { await call('/orders/'+d.order,'PUT',{[d.k]:e.target.value}); toast('✓'); } catch (err) { toast(ERR[err.message] || 'ስህተት'); }
+  load();
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, fd = new FormData(f), obj = Object.fromEntries(fd), btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    if (f.id === 'login') { token = (await api('/api/admin/login',{method:'POST',body:obj})).token; }
+    else if (f.id === 'product') { fd.set('keep', JSON.stringify($$('.keep:checked',f).map(x=>x.value))); fd.set('hidden', $('#hid',f).checked); await call('/products'+(edit?'/'+edit:''),'POST',fd); edit = null; }
+    else if (f.id === 'banner') await call('/banners','POST',fd);
+    else if (f.id === 'logo') await call('/logo','POST',fd);
+    else if (f.classList.contains('cform')) await call('/categories','POST',obj);
+    else if (f.id === 'settings') await call('/settings','PUT',obj);
+    else if (f.id === 'password') { await call('/password','PUT',obj); token = null; }
+    toast('✓'); await load();
+  } catch (err) { toast(ERR[err.message] || 'ስህተት'); if (btn) btn.disabled = false; }
+});
+load();
