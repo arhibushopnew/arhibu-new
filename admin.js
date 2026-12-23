@@ -12,10 +12,15 @@ async function load() {
 }
 const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
 const V = {
-orders: () => D.orders.map(o=>`<div class="box"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span></div>
+orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span><button class="light" data-odel="${o.id}">🗑</button></div>
   ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut">${esc(o.note)}</i>
   <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
-  <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>',
+  ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
+  <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>'),
+chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
+  return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
+    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b><button class="light" data-cdel="${d}">🗑</button></div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
+    <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button></form></div>`; }).join('') || '<p>መልዕክት የለም</p>'; },
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
   <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
@@ -45,7 +50,7 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
-const TABS = {orders:'ትዕዛዞች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
 function draw() {
   $('#out').hidden = !token;
   $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
@@ -56,6 +61,10 @@ document.addEventListener('click', async e => {
   try {
     if (b.classList.contains('eye')) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; return; }
     if (b.id === 'out') { token = null; try { sessionStorage.removeItem('adm'); sessionStorage.removeItem('admref'); } catch {} return draw(); }
+    if (d.odel) { if (!confirm('ይህ ትዕዛዝ ይሰረዝ?')) return; await call('/orders/'+d.odel,'DELETE'); return load(); }
+    if (d.clear !== undefined) { if (!confirm('ሁሉም ትዕዛዞች ይሰረዙ? የሽያጭ ሪፖርትም ይጠፋል። መመለስ አይቻልም።')) return; await call('/orders/all','DELETE'); return load(); }
+    if (d.cdel) { if (!confirm('ውይይቱ ይሰረዝ?')) return; await api('/api/admin/chat',{method:'DELETE',body:{device:d.cdel},token}); return load(); }
+    if (d.receipt) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(d.receipt); img.onclick = () => img.remove(); document.body.append(img); return; }
     if (d.tab) { tab = d.tab; edit = null; return load(); }
     if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
     if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }
@@ -75,6 +84,7 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); const f = e.target, fd = new FormData(f), obj = Object.fromEntries(fd), btn = e.submitter; if (btn) btn.disabled = true;
   try {
     if (f.id === 'login') { token = (await api('/api/admin/login',{method:'POST',body:obj})).token; }
+    else if (f.classList.contains('reply')) await call('/chat','POST',{...obj, device:f.dataset.device});
     else if (f.id === 'product') { fd.set('keep', JSON.stringify($$('.keep:checked',f).map(x=>x.value))); fd.set('hidden', $('#hid',f).checked); await call('/products'+(edit?'/'+edit:''),'POST',fd); edit = null; }
     else if (f.id === 'banner') await call('/banners','POST',fd);
     else if (f.id === 'logo') await call('/logo','POST',fd);

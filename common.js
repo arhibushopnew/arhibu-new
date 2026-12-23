@@ -4,6 +4,7 @@ const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; }
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const money = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); }
+const deviceId = () => { let d = get('device', ''); if (!d) put('device', d = crypto.randomUUID()); return d; };
 const siteUrl = () => new URL('.', location.href).href.split('#')[0];
 function qrData() {
   const q = qrcode(0, 'M'); q.addData(siteUrl()); q.make();
@@ -52,6 +53,21 @@ async function upload(file, video) {
   await asAdmin(t => sb('/storage/v1/object/media/' + name, { body: file, raw: true, type: file.type, token: t }));
   return CONFIG.url + '/storage/v1/object/public/media/' + name;
 }
+async function uploadReceipt(file) {
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+  if (!ext) throw fail('filetype');
+  if (file.size > 5 * 1024 * 1024) throw fail('toobig');
+  const name = crypto.randomUUID() + '.' + ext;
+  await sb('/storage/v1/object/receipts/' + name, { body: file, raw: true, type: file.type, token: CONFIG.key });
+  return name;
+}
+async function receiptUrl(name) {
+  return asAdmin(async t => {
+    const r = await fetch(CONFIG.url + '/storage/v1/object/authenticated/receipts/' + name, { headers: { apikey: CONFIG.key, authorization: 'Bearer ' + t } });
+    if (!r.ok) throw fail(r.status === 401 ? 'auth' : 'error');
+    return URL.createObjectURL(await r.blob());
+  });
+}
 function removeFiles(urls = []) {
   const names = urls.filter(u => u && u.startsWith(CONFIG.url)).map(u => u.split('/').pop());
   if (names.length) asAdmin(t => sb('/storage/v1/object/media', { method: 'DELETE', body: { prefixes: names }, token: t })).catch(() => {});
@@ -65,8 +81,13 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
   if (a === 'reviews') return method === 'GET' ? rpc('reviews_list', { id: b }) : rpc('add_review', { ...body, id: b, token });
   if (a === 'register') return rpc('register_customer', body);
   if (a === 'login') return rpc('login_customer', body);
-  if (a === 'my-orders') return rpc('my_orders', { token });
-  if (a === 'orders') return rpc('place_order', { ...body, token });
+  if (a === 'my-orders') return rpc('my_orders', { token, device: deviceId() });
+  if (a === 'chat') return method === 'GET' ? rpc('chat_list', { device: deviceId() }) : rpc('chat_send', { ...body, device: deviceId(), token });
+  if (a === 'orders') {
+    const { screenshot, ...data } = body;
+    if (screenshot?.size) data.receipt = await uploadReceipt(screenshot);
+    return rpc('place_order', { ...data, token, device: deviceId() });
+  }
   if (a === 'track') return rpc('track_order', body);
   if (a === 'subscribe') return rpc('subscribe', body);
   if (a !== 'admin') throw fail('invalid');
@@ -75,6 +96,12 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
     catch (e) { throw fail(e.http === 429 ? 'too_many' : e.http ? 'wrong' : 'error'); }
   }
   if (b === 'all') return admin({ act: 'all' });
+  if (b === 'orders' && (method === 'DELETE' || c === 'all')) {
+    const d = await admin(c === 'all' ? { act: 'order_delete', all: true } : { act: 'order_delete', id: c });
+    if (d.receipts?.length) await asAdmin(t => sb('/storage/v1/object/receipts', { method: 'DELETE', body: { prefixes: d.receipts }, token: t })).catch(() => {});
+    return d;
+  }
+  if (b === 'chat') return admin({ ...body, act: method === 'DELETE' ? 'chat_delete' : 'chat_reply' });
   if (method === 'DELETE') return change({ act: 'delete', kind: b, id: c });
   if (b === 'orders') return admin({ ...body, act: 'order', id: c });
   if (b === 'products') {
