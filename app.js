@@ -25,6 +25,7 @@ function home() {
   return `<div id="board"></div>
   <div class="tiles">${S.categories.slice(0,6).map(catTile).join('')}<a class="tile" href="#/cats"><div class="pic">➕</div><span>${t('more')}</span></a></div>
   <div id="results">${head(q || cat ? (L(S.categories.find(c=>c.id===cat)||{},'am','en') || t('all')) : t('featured'), true)}<div id="list">${grid(q || cat ? filtered() : S.products.slice(-10).reverse())}</div></div>
+  ${channelButtons()}
   <div class="strip">${[['🚚','s1'],['🛡️','s2'],['🎧','s3']].map(([i,k])=>`<div><i>${i}</i><p><b>${t(k)}</b><br>${t(k+'d')}</p></div>`).join('')}</div>`;
 }
 function board() {
@@ -36,6 +37,8 @@ function board() {
   el.innerHTML = (x.video ? `<video src="${esc(x.src)}" autoplay muted playsinline ${b.length<2?'loop':''}></video>` : `<img src="${esc(x.src)}" alt="">`) + `<div class="dots">${b.map((_,i)=>`<i class="${i===slide%b.length?'on':''}"></i>`).join('')}</div>`;
   if (b.length > 1) x.video ? ($('video',el).onended = next, timer = setTimeout(next, 30000)) : timer = setTimeout(next, 4500);
 }
+const channels = s => [['Telegram Channel', s.telegramChannel, '#229ED9'], ['WhatsApp Channel', s.whatsappChannel, '#16a34a']].filter(x => /^https:\/\//.test(x[1] || ''));
+const channelButtons = () => channels(S.settings).map(([n,u,c]) => `<a class="btn full" style="background:${c};color:#fff" href="${esc(u)}" target="_blank" rel="noopener">📢 ${n}</a>`).join('');
 function shell(page) {
   const s = S.settings, n = Object.values(cart).reduce((a,b)=>a+b,0), logo = esc(s.logo || 'logo.png');
   const nav = [['','home','🏠'],['deals','deals','🏷️'],['best','best','★'],['track','track','🚚'],['about','about','ℹ️'],['contact','contact','📞']];
@@ -45,7 +48,7 @@ function shell(page) {
   $('.hlinks').innerHTML = `<a href="#/account">👤 ${t('acct')}</a><a href="#/wish">♡ ${t('wish')} (${wish.length})</a><a href="#/cart">🛒 ${t('cart')} (${n})</a>`;
   $('.menu').innerHTML = `<a class="allc" href="#/cats">☰ ${t('cats')}</a>` + nav.map(([h,k,i])=>`<a href="#/${h}" class="${page===h?'on':''}">${i} ${t(k)}</a>`).join('');
   const link = (h,k) => `<a href="#/${h}">${t(k)}</a>`, info = (h,k,field) => s[field+'Am'] || s[field+'En'] ? link(h,k) : '';
-  const social = [['Telegram',`https://t.me/${s.telegram}`],['Facebook',s.facebook],['YouTube',s.youtube],['TikTok',s.tiktok],['Instagram',s.instagram]].filter(x=>x[1]);
+  const social = [...channels(s),['Telegram',`https://t.me/${s.telegram}`],['Facebook',s.facebook],['YouTube',s.youtube],['TikTok',s.tiktok],['Instagram',s.instagram]].filter(x=>x[1]);
   if (document.activeElement?.name !== 'email') $('#foot').innerHTML = `<div class="cols"><div><img src="${logo}" alt=""></div><div><h4>${t('quick')}</h4>${link('','home')}${link('deals','deals')}${link('best','best')}${link('about','about')}</div>
   <div><h4>${t('care')}</h4>${link('contact','contact')}${link('track','track')}${info('faq','faq','faq')}${info('returns','returns','return')}${info('privacy','privacy','privacy')}</div>
   <div><h4>${t('follow')}</h4>${social.map(([a,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${a}</a>`).join('')}</div>
@@ -114,7 +117,7 @@ function render() {
     cats:()=>`<h2>${t('cats')}</h2><div class="grid">${S.categories.map(catTile).join('')}</div>`,
     wish:()=>`<h2>${t('wish')}</h2>${grid(S.products.filter(p=>wish.includes(p.id)))}`,
     about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${esc(L(s,'aboutAm','aboutEn'))}</p></div>`,
-    contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p></div>` };
+    contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p>${channelButtons()}</div>` };
   $('#view').innerHTML = (views[page] || home)(); board();
   document.documentElement.lang = lang; shell(page); tabs();
 }
