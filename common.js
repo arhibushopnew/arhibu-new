@@ -23,9 +23,13 @@ function applyTheme(s) {
   const key = (s.theme || '') + '|' + (s.bgImage || ''); if (key === shownTheme) return; shownTheme = key;
   $('#fx')?.remove(); $('#greet')?.remove();
   const th = THEMES[s.theme], st = document.body.style;
-  st.background = /^https?:\/\//.test(s.bgImage || '') ? `url("${encodeURI(s.bgImage)}") center / cover fixed` : th ? `linear-gradient(160deg,${th[4]}) fixed` : '';
+  st.background = s.theme === 'genna' && !s.bgImage ? '' : /^https?:\/\//.test(s.bgImage || '') ? `url("${encodeURI(s.bgImage)}") center / cover fixed` : th ? `linear-gradient(160deg,${th[4]}) fixed` : '';
+  // Christmas uses a photo-style picture (phone and computer versions) instead of emoji
+  const photo = s.theme === 'genna';
+  document.body.classList.toggle('bg-genna', photo && !s.bgImage);
   if (!th) return;
-  $('#top').insertAdjacentHTML('afterend', `<div id="greet">${th[2][1]} <b>${th[1]}</b> ${th[2][1]}</div>`);
+  $('#top').insertAdjacentHTML('afterend', `<div id="greet">${photo ? '' : th[2][1]} <b>${th[1]}</b> ${photo ? '' : th[2][1]}</div>`);
+  if (photo) return;
   // negative delays: the screen is already full at the start and the loop never pauses
   const fx = document.createElement('div'); fx.id = 'fx'; fx.setAttribute('aria-hidden', 'true'); fx.className = th[3] ? 'rise' : '';
   for (let i = 0; i < 22; i++) {

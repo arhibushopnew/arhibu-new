@@ -71,3 +71,7 @@ footer{background:var(--ink);color:#fff;margin-top:20px}footer .cols{max-width:1
 @keyframes fall{from{transform:translate(0,-8vh) rotate(0)}50%{transform:translate(28px,50vh) rotate(180deg)}to{transform:translate(0,108vh) rotate(360deg)}}
 @keyframes rise{from{transform:translate(0,108vh)}50%{transform:translate(-28px,50vh) rotate(20deg)}to{transform:translate(0,-8vh)}}
 @media(prefers-reduced-motion:reduce){#fx{display:none}#greet{animation:none}}
+
+body.bg-genna::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:165px;bottom:62px;background:url(bg-genna-mobile.jpg) center/cover no-repeat}
+@media(min-width:800px){body.bg-genna::before{top:113px;bottom:0;background-image:url(bg-genna-desktop.jpg)}}
+body.bg-genna .head,body.bg-genna main>h2{background:#ffffffe6;border-radius:12px;padding:0 12px}
