@@ -28,14 +28,30 @@ function home() {
   ${channelButtons()}
   <div class="strip">${[['🚚','s1'],['🛡️','s2'],['🎧','s3']].map(([i,k])=>`<div><i>${i}</i><p><b>${t(k)}</b><br>${t(k+'d')}</p></div>`).join('')}</div>`;
 }
+const FX = ['slide', 'zoom', 'fade', 'flip', 'wipe', 'circle'];
 function board() {
   const el = $('#board'); clearTimeout(timer); if (!el) return;
   const b = S.banners;
   if (!b.length) { el.className = 'board hero'; el.innerHTML = `<div><h1>${t('h1')}<span>${t('h2')}</span></h1><p><b>${t('h3')}</b></p><a class="btn" href="#/all">${t('shopnow')} →</a></div><img src="hero.jpg" alt="">`; return; }
-  el.className = 'board';
-  const x = b[slide % b.length], next = () => { slide++; board(); };
-  el.innerHTML = (x.video ? `<video src="${esc(x.src)}" autoplay muted playsinline ${b.length<2?'loop':''}></video>` : `<img src="${esc(x.src)}" alt="">`) + `<div class="dots">${b.map((_,i)=>`<i class="${i===slide%b.length?'on':''}"></i>`).join('')}</div>`;
-  if (b.length > 1) x.video ? ($('video',el).onended = next, timer = setTimeout(next, 30000)) : timer = setTimeout(next, 4500);
+  el.className = 'board slider';
+  el.innerHTML = b.map(x => `<div class="slide">${x.video ? `<video src="${esc(x.src)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
+    + (b.length > 1 ? `<button class="nav prev" data-go="-1" aria-label="previous">‹</button><button class="nav next" data-go="1" aria-label="next">›</button><div class="dots">${b.map((_,i)=>`<i data-to="${i}"></i>`).join('')}</div>` : '');
+  const n = b.length, slides = $$('.slide', el);
+  const show = (to, dir = 1) => {
+    clearTimeout(timer);
+    const from = slides.findIndex(x => x.classList.contains('on')); slide = ((to % n) + n) % n;
+    el.style.setProperty('--d', dir);
+    slides.forEach((x, i) => { x.className = 'slide' + (i === slide ? ' on ' + (from < 0 || from === slide ? '' : 'fx-' + FX[slide % FX.length]) : i === from ? ' old' : '');
+      const v = $('video', x); if (v) { v.loop = n < 2; if (i === slide) { v.currentTime = 0; v.play().catch(() => {}); v.onended = () => n > 1 && show(slide + 1); } else v.pause(); } });
+    $$('.dots i', el).forEach((d, i) => d.classList.toggle('on', i === slide));
+    if (n > 1) timer = setTimeout(() => el.isConnected && show(slide + 1), b[slide].video ? 30000 : 4500);
+  };
+  let x0 = null;
+  el.onpointerdown = e => { x0 = e.target.closest('button, .dots') ? null : e.clientX; };
+  el.onpointerup = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (n > 1 && Math.abs(dx) > 30) { const d = dx < 0 ? 1 : -1; show(slide + d, d); } };
+  el.onclick = e => { const g = e.target.closest('[data-go]'), d = e.target.closest('[data-to]');
+    if (g) show(slide + Number(g.dataset.go), Number(g.dataset.go)); else if (d) show(Number(d.dataset.to), Number(d.dataset.to) > slide ? 1 : -1); };
+  show(slide);
 }
 const channels = s => [['Telegram Channel', s.telegramChannel, '#229ED9'], ['WhatsApp Channel', s.whatsappChannel, '#16a34a']].filter(x => /^https:\/\//.test(x[1] || ''));
 const channelButtons = () => channels(S.settings).map(([n,u,c]) => `<a class="btn full" style="background:${c};color:#fff" href="${esc(u)}" target="_blank" rel="noopener">📢 ${n}</a>`).join('');
