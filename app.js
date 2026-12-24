@@ -146,7 +146,7 @@ function render() {
     about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${esc(L(s,'aboutAm','aboutEn'))}</p></div>`,
     contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p>${channelButtons()}</div>` };
   $('#view').innerHTML = (views[page] || home)(); board();
-  document.documentElement.lang = lang; shell(page); tabs();
+  document.documentElement.lang = lang; shell(page); tabs(); applyTheme(s);
 }
 function tabs() {
   const page = location.hash.split('/')[1] || '', n = Object.values(cart).reduce((a,b)=>a+b,0);

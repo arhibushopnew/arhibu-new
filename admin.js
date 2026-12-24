@@ -45,7 +45,9 @@ reviews: () => D.reviews.map(r=>`<div class="box row"><div class="grow"><span cl
 subscribers: () => `<div class="box">${D.subscribers.map(esc).join('<br>') || 'የለም'}</div>`,
 share: () => `<div class="box"><img class="qr" src="${qrData()}"><a class="btn full" href="${qrData()}" download="arhibu-qr.png">QR እንደ ምስል አስቀምጥ</a><button class="alt full" data-link>ሊንክ ቅዳ</button></div>`,
 settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<textarea name="${k}">${esc(s[k])}</textarea>`:`<input name="${k}" value="${esc(s[k])}">`}</label>`;
-  return `<form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
+  return `<form class="box" id="theme"><h3>🎄 የበዓል ገጽታ</h3><select name="theme"><option value="">ተራ (ምንም)</option>${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${k===s.theme?'selected':''}>${v[0]}</option>`).join('')}</select><button>ቀይር</button></form>
+  <form class="box" id="background"><h3>የጀርባ ፎቶ (አማራጭ)</h3><input type="hidden" name="old" value="${esc(s.bgImage)}"><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button>${s.bgImage?' <button type="button" class="light" data-nobg>ፎቶውን አንሳ</button>':''}</form>
+  <form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
   <h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
@@ -65,6 +67,7 @@ document.addEventListener('click', async e => {
     if (d.clear !== undefined) { if (!confirm('ሁሉም ትዕዛዞች ይሰረዙ? የሽያጭ ሪፖርትም ይጠፋል። መመለስ አይቻልም።')) return; await call('/orders/all','DELETE'); return load(); }
     if (d.cdel) { if (!confirm('ውይይቱ ይሰረዝ?')) return; await api('/api/admin/chat',{method:'DELETE',body:{device:d.cdel},token}); return load(); }
     if (d.receipt) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(d.receipt); img.onclick = () => img.remove(); document.body.append(img); return; }
+    if (d.nobg !== undefined) { await api('/api/admin/background',{method:'PUT',body:{old:D.settings.bgImage},token}); return load(); }
     if (d.tab) { tab = d.tab; edit = null; return load(); }
     if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
     if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }
@@ -85,6 +88,8 @@ document.addEventListener('submit', async e => {
   try {
     if (f.id === 'login') { token = (await api('/api/admin/login',{method:'POST',body:obj})).token; }
     else if (f.classList.contains('reply')) await call('/chat','POST',{...obj, device:f.dataset.device});
+    else if (f.id === 'theme') await call('/settings','PUT',obj);
+    else if (f.id === 'background') await call('/background','POST',fd);
     else if (f.id === 'product') { fd.set('keep', JSON.stringify($$('.keep:checked',f).map(x=>x.value))); fd.set('hidden', $('#hid',f).checked); await call('/products'+(edit?'/'+edit:''),'POST',fd); edit = null; }
     else if (f.id === 'banner') await call('/banners','POST',fd);
     else if (f.id === 'logo') await call('/logo','POST',fd);

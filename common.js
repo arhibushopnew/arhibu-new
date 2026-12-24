@@ -5,6 +5,36 @@ const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catc
 const money = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), 2600); }
 const deviceId = () => { let d = get('device', ''); if (!d) put('device', d = crypto.randomUUID()); return d; };
+// key: [name, greeting, moving things, rises instead of falling, background]
+const THEMES = {
+  genna: ['ገና', 'መልካም ገና!', ['❄️','🎄','⭐','🎁','🔔','❄️'], 0, '#eef7f1,#fdeeee'],
+  newyear: ['አዲስ ዓመት (ፈረንጅ)', 'Happy New Year!', ['🎆','✨','🎉','🥳','🎊'], 1, '#eef0ff,#fdf6e3'],
+  timket: ['ጥምቀት', 'መልካም የጥምቀት በዓል!', ['💧','🕊️','✨','💧'], 0, '#e8f6ff,#f4fbff'],
+  adwa: ['ዓድዋ', 'እንኳን ለዓድዋ ድል በዓል አደረሳችሁ!', ['💚','💛','❤️','⭐'], 1, '#eefaf0,#fff8e1'],
+  fasika: ['ፋሲካ', 'መልካም ፋሲካ!', ['🌸','🕊️','🌼','✨'], 0, '#fff6ea,#f7f0ff'],
+  eid: ['ዒድ', 'ዒድ ሙባረክ!', ['🌙','⭐','✨','🏮'], 0, '#ecfaf4,#fff9e8'],
+  enkutatash: ['እንቁጣጣሽ', 'መልካም አዲስ ዓመት!', ['🌼','🌻','🌼','🦋'], 0, '#fffbe0,#eefbe8'],
+  meskel: ['መስቀል', 'መልካም የመስቀል በዓል!', ['🌼','🔥','✨','🌼'], 1, '#fff7dc,#ffeede'],
+  love: ['የፍቅር ቀን', 'መልካም የፍቅር ቀን!', ['❤️','💝','🌹','💕'], 1, '#fff0f4,#fdf4ff'],
+  sale: ['ታላቅ ቅናሽ', 'ታላቅ ቅናሽ!', ['🏷️','🔥','🎈','💥','🎈'], 1, '#fff3e6,#eef2ff']
+};
+let shownTheme;
+function applyTheme(s) {
+  const key = (s.theme || '') + '|' + (s.bgImage || ''); if (key === shownTheme) return; shownTheme = key;
+  $('#fx')?.remove(); $('#greet')?.remove();
+  const th = THEMES[s.theme], st = document.body.style;
+  st.background = /^https?:\/\//.test(s.bgImage || '') ? `url("${encodeURI(s.bgImage)}") center / cover fixed` : th ? `linear-gradient(160deg,${th[4]}) fixed` : '';
+  if (!th) return;
+  $('#top').insertAdjacentHTML('afterend', `<div id="greet">${th[2][1]} <b>${th[1]}</b> ${th[2][1]}</div>`);
+  // negative delays: the screen is already full at the start and the loop never pauses
+  const fx = document.createElement('div'); fx.id = 'fx'; fx.setAttribute('aria-hidden', 'true'); fx.className = th[3] ? 'rise' : '';
+  for (let i = 0; i < 22; i++) {
+    const e = document.createElement('span'), dur = 9 + Math.random() * 9; e.textContent = th[2][i % th[2].length];
+    Object.assign(e.style, { left: (i * 4.5 + Math.random() * 4) + '%', fontSize: (14 + Math.random() * 16) + 'px', animationDuration: dur + 's', animationDelay: -Math.random() * dur + 's' });
+    fx.append(e);
+  }
+  document.body.append(fx);
+}
 const siteUrl = () => new URL('.', location.href).href.split('#')[0];
 function qrData() {
   const q = qrcode(0, 'M'); q.addData(siteUrl()); q.make();
@@ -118,6 +148,11 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
     try { return await change({ act: b === 'banners' ? 'banner_add' : b === 'logo' ? 'logo' : 'category_image', id: c, src }); } catch (e) { removeFiles([src]); throw e; }
   }
   if (b === 'categories') return admin({ ...body, act: 'category' });
+  if (b === 'background') {
+    const src = body.get?.('file') ? await upload(body.get('file')) : '';
+    const old = body.get ? body.get('old') : body.old;
+    await admin({ act: 'settings', data: { bgImage: src } }); removeFiles([old]); return { ok: true };
+  }
   if (b === 'settings') return admin({ act: 'settings', data: body });
   if (b === 'reset-pin') return admin({ act: 'reset_pin', id: c });
   if (b === 'password') {
