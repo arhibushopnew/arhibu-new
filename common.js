@@ -78,17 +78,26 @@ async function asAdmin(run) {
 }
 const admin = p => asAdmin(t => rpc('admin_api', p, t));
 const adminEmail = phone => { const m = String(phone).replace(/[\s-]/g, '').match(/^(?:\+?251|0)?([79]\d{8})$/); return (m ? '0' + m[1] : 'x') + '@arhibu.admin'; };
-const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm' };
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/webm': 'weba' };
+const AUDIO = /\.(mp3|m4a|ogg|weba)$/i;
+// የቪዲዮ/ኦዲዮ ርዝመት በሰከንድ (ካልታወቀ 0)
+const seconds = file => new Promise(ok => {
+  const m = document.createElement(file.type.startsWith('video') ? 'video' : 'audio'), url = URL.createObjectURL(file);
+  const done = d => { URL.revokeObjectURL(url); ok(Number.isFinite(d) ? d : 0); };
+  m.preload = 'metadata'; m.onloadedmetadata = () => done(m.duration); m.onerror = () => done(0); setTimeout(() => done(0), 5000); m.src = url;
+});
 async function upload(file, video) {
   const ext = EXT[file.type];
-  if (!ext || (!video && file.type.startsWith('video'))) throw fail('filetype');
-  if (file.size > 25 * 1024 * 1024) throw fail('toobig');
+  const media = /^(video|audio)/.test(file.type);
+  if (!ext || (!video && media)) throw fail('filetype');
+  if (file.size > 50 * 1024 * 1024) throw fail('toobig');
+  if (media && await seconds(file) > 121) throw fail('toolong');
   const name = crypto.randomUUID() + '.' + ext;
   await asAdmin(t => sb('/storage/v1/object/media/' + name, { body: file, raw: true, type: file.type, token: t }));
   return CONFIG.url + '/storage/v1/object/public/media/' + name;
 }
 async function uploadReceipt(file) {
-  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type];
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/mp4': 'm4a', 'audio/webm': 'weba', 'audio/ogg': 'ogg' }[file.type];
   if (!ext) throw fail('filetype');
   if (file.size > 5 * 1024 * 1024) throw fail('toobig');
   const name = crypto.randomUUID() + '.' + ext;

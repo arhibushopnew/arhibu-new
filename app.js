@@ -1,8 +1,8 @@
 const T = {
-am:{home:'መነሻ',req:'የሚፈልጉትን እቃ ይዘዙ',reqhint:'ሱቁ ውስጥ የሌለ እቃ በፎቶ ወይም በጽሑፍ ይዘዙ፤ ዋጋውን በቻት እንነጋገራለን።',reqtext:'የሚፈልጉት እቃ (ዓይነት፣ ቀለም፣ ቁጥር/መጠን…)',reqqty:'ብዛት',reqphoto:'ፎቶ (ከጋለሪ ይምረጡ፤ አማራጭ)',reqsend:'ትዕዛዙን ላክ',reqtitle:'ልዩ ትዕዛዝ',reqgot:'ትዕዛዝዎ ደርሷል፤ እዚሁ እንመልስልዎታለን',photo:'ፎቶ ተልኳል',chat:'እርዳታ / አስተያየት',regfirst:'ለማዘዝ መጀመሪያ በስምና በስልክ ይመዝገቡ',payto:'መጀመሪያ ይክፈሉ፣ ከዚያ ማረጋገጫውን ያስገቡ',shot:'የክፍያ screenshot (ከጋለሪ ይምረጡ)',txid:'ወይም Transaction ID',attach:'screenshot ካለዎት በቴሌግራም/ዋትሳፕ ላይም ያያይዙት',type:'መልዕክትዎን ይጻፉ…',hello:'ሰላም! ምን እንርዳዎት? ከታች ይምረጡ ወይም ይጻፉልን።',qpay:'እንዴት እከፍላለሁ?',apay:'ጋሪ ውስጥ ወደተዘረዘረው ቴሌብር ወይም ባንክ ይክፈሉ፤ screenshot ወይም Transaction ID አስገብተው ትዕዛዝ ይላኩ።',qtrack:'ትዕዛዜ የት ደረሰ?',atrack:'“ትዕዛዝ ተከታተል” ውስጥ የትዕዛዝ ቁጥርና ስልክዎን ያስገቡ፤ ወይም አካውንት → ትዕዛዞቼ።',you:'እርስዎ',shop:'አርሂቡ',err_proof:'የክፍያ screenshot ወይም ትክክለኛ Transaction ID ያስገቡ',err_used_proof:'ይህ የክፍያ ማረጋገጫ ከዚህ በፊት ጥቅም ላይ ውሏል',err_filetype:'ፎቶ ብቻ ይምረጡ (JPG, PNG)',err_toobig:'ፎቶው ከ5MB በላይ ነው',deals:'ቅናሾች',best:'ተፈላጊ ምርቶች',track:'ትዕዛዝ ተከታተል',featured:'የተመረጡ ምርቶች',viewall:'ሁሉንም ይመልከቱ',shopnow:'አሁን ይግዙ',h1:'የሚፈልጉት ሁሉ፣',h2:'በአንድ ቦታ',h3:'ከአርሂቡ በመተማመን ይግዙ',s1:'ማድረስ',s1d:'ወደ አድራሻዎ',s2:'ክፍያ',s2d:'ቴሌብር ወይም ባንክ',s3:'ድጋፍ',s3d:'በቴሌግራምና ዋትሳፕ',quick:'ፈጣን ሊንኮች',care:'የደንበኛ አገልግሎት',follow:'ይከተሉን',news:'አዳዲስ ቅናሾች በኢሜይል',email:'ኢሜይልዎ',sub:'ተመዝገብ',faq:'ተደጋጋሚ ጥያቄዎች',returns:'የመመለሻ ፖሊሲ',privacy:'የግላዊነት ፖሊሲ',code:'የትዕዛዝ ቁጥር (AR-…)',err_notfound:'ትዕዛዙ አልተገኘም',cats:'ምድቦች',cart:'ጋሪ',wish:'የወደድኩት',acct:'አካውንት',search:'ምርት ይፈልጉ…',all:'ሁሉም',more:'ተጨማሪ',add:'ወደ ጋሪ',etb:'ብር',out:'አልቋል',low:'የቀሩት {n} ብቻ',empty:'ምንም የለም',total:'ጠቅላላ',checkout:'ትዕዛዝ',name:'ስም',phone:'ስልክ (09… / 07…)',address:'አድራሻ',note:'ማስታወሻ (አማራጭ)',method:'የክፍያ ዘዴ',cod:'ሲደርስ',telebirr:'ቴሌብር',bank:'ባንክ',full:'ሙሉ ክፍያ',deposit:'ቀብድ',now:'የሚከፈለው',place:'ትዕዛዝ ላክ',done:'ትዕዛዝዎ ተመዝግቧል',send:'ትዕዛዙን ለሱቁ ለመላክ አንዱን ይጫኑ',copy:'ቅዳ',copied:'ተቀድቷል',payinfo:'ከፍለው ደረሰኙን ይላኩ። ሱቁ ሲያረጋግጥ “ተከፍሏል” ይሆናል።',noacct:'ቁጥሩ ገና አልተለጠፈም፤ ሱቁን ያነጋግሩ',register:'ይመዝገቡ',login:'ይግቡ',pin:'ሚስጥር ቁጥር (PIN፣ 4–6 አሃዝ)',logout:'ውጣ',myorders:'ትዕዛዞቼ',reviews:'ግምገማዎች',write:'ግምገማ ይጻፉ',submit:'ላክ',needlogin:'ለመገምገም ይግቡ',about:'ስለ እኛ',contact:'አግኙን',install:'አፑን ጫን',ios:'በማሰሻው ማውጫ “Add to Home Screen” ይምረጡ',link:'ሊንክ ቅዳ',share:'ያጋሩ',
+am:{home:'መነሻ',rec:'ድምፅ ቅዳ (እስከ 2 ደቂቃ)',recstop:'አቁም',recdel:'ሰርዝ',voice:'ድምፅ ተልኳል',err_mic:'ማይክሮፎን አልተፈቀደም፤ በ Chrome ወይም Safari ይክፈቱ',err_empty:'ጽሑፍ ወይም ድምፅ ያስገቡ',listen:'ያዳምጡ',req:'የሚፈልጉትን እቃ ይዘዙ',reqhint:'ሱቁ ውስጥ የሌለ እቃ በፎቶ ወይም በጽሑፍ ይዘዙ፤ ዋጋውን በቻት እንነጋገራለን።',reqtext:'የሚፈልጉት እቃ (ዓይነት፣ ቀለም፣ ቁጥር/መጠን…)',reqqty:'ብዛት',reqphoto:'ፎቶ (ከጋለሪ ይምረጡ፤ አማራጭ)',reqsend:'ትዕዛዙን ላክ',reqtitle:'ልዩ ትዕዛዝ',reqgot:'ትዕዛዝዎ ደርሷል፤ እዚሁ እንመልስልዎታለን',photo:'ፎቶ ተልኳል',chat:'እርዳታ / አስተያየት',regfirst:'ለማዘዝ መጀመሪያ በስምና በስልክ ይመዝገቡ',payto:'መጀመሪያ ይክፈሉ፣ ከዚያ ማረጋገጫውን ያስገቡ',shot:'የክፍያ screenshot (ከጋለሪ ይምረጡ)',txid:'ወይም Transaction ID',attach:'screenshot ካለዎት በቴሌግራም/ዋትሳፕ ላይም ያያይዙት',type:'መልዕክትዎን ይጻፉ…',hello:'ሰላም! ምን እንርዳዎት? ከታች ይምረጡ ወይም ይጻፉልን።',qpay:'እንዴት እከፍላለሁ?',apay:'ጋሪ ውስጥ ወደተዘረዘረው ቴሌብር ወይም ባንክ ይክፈሉ፤ screenshot ወይም Transaction ID አስገብተው ትዕዛዝ ይላኩ።',qtrack:'ትዕዛዜ የት ደረሰ?',atrack:'“ትዕዛዝ ተከታተል” ውስጥ የትዕዛዝ ቁጥርና ስልክዎን ያስገቡ፤ ወይም አካውንት → ትዕዛዞቼ።',you:'እርስዎ',shop:'አርሂቡ',err_proof:'የክፍያ screenshot ወይም ትክክለኛ Transaction ID ያስገቡ',err_used_proof:'ይህ የክፍያ ማረጋገጫ ከዚህ በፊት ጥቅም ላይ ውሏል',err_filetype:'ፎቶ ብቻ ይምረጡ (JPG, PNG)',err_toobig:'ፎቶው ከ5MB በላይ ነው',deals:'ቅናሾች',best:'ተፈላጊ ምርቶች',track:'ትዕዛዝ ተከታተል',featured:'የተመረጡ ምርቶች',viewall:'ሁሉንም ይመልከቱ',shopnow:'አሁን ይግዙ',h1:'የሚፈልጉት ሁሉ፣',h2:'በአንድ ቦታ',h3:'ከአርሂቡ በመተማመን ይግዙ',s1:'ማድረስ',s1d:'ወደ አድራሻዎ',s2:'ክፍያ',s2d:'ቴሌብር ወይም ባንክ',s3:'ድጋፍ',s3d:'በቴሌግራምና ዋትሳፕ',quick:'ፈጣን ሊንኮች',care:'የደንበኛ አገልግሎት',follow:'ይከተሉን',news:'አዳዲስ ቅናሾች በኢሜይል',email:'ኢሜይልዎ',sub:'ተመዝገብ',faq:'ተደጋጋሚ ጥያቄዎች',returns:'የመመለሻ ፖሊሲ',privacy:'የግላዊነት ፖሊሲ',code:'የትዕዛዝ ቁጥር (AR-…)',err_notfound:'ትዕዛዙ አልተገኘም',cats:'ምድቦች',cart:'ጋሪ',wish:'የወደድኩት',acct:'አካውንት',search:'ምርት ይፈልጉ…',all:'ሁሉም',more:'ተጨማሪ',add:'ወደ ጋሪ',etb:'ብር',out:'አልቋል',low:'የቀሩት {n} ብቻ',empty:'ምንም የለም',total:'ጠቅላላ',checkout:'ትዕዛዝ',name:'ስም',phone:'ስልክ (09… / 07…)',address:'አድራሻ',note:'ማስታወሻ (አማራጭ)',method:'የክፍያ ዘዴ',cod:'ሲደርስ',telebirr:'ቴሌብር',bank:'ባንክ',full:'ሙሉ ክፍያ',deposit:'ቀብድ',now:'የሚከፈለው',place:'ትዕዛዝ ላክ',done:'ትዕዛዝዎ ተመዝግቧል',send:'ትዕዛዙን ለሱቁ ለመላክ አንዱን ይጫኑ',copy:'ቅዳ',copied:'ተቀድቷል',payinfo:'ከፍለው ደረሰኙን ይላኩ። ሱቁ ሲያረጋግጥ “ተከፍሏል” ይሆናል።',noacct:'ቁጥሩ ገና አልተለጠፈም፤ ሱቁን ያነጋግሩ',register:'ይመዝገቡ',login:'ይግቡ',pin:'ሚስጥር ቁጥር (PIN፣ 4–6 አሃዝ)',logout:'ውጣ',myorders:'ትዕዛዞቼ',reviews:'ግምገማዎች',write:'ግምገማ ይጻፉ',submit:'ላክ',needlogin:'ለመገምገም ይግቡ',about:'ስለ እኛ',contact:'አግኙን',install:'አፑን ጫን',ios:'በማሰሻው ማውጫ “Add to Home Screen” ይምረጡ',link:'ሊንክ ቅዳ',share:'ያጋሩ',
  err_invalid:'መረጃውን በትክክል ይሙሉ',err_stock:'በቂ ክምችት የለም',err_gone:'ምርቱ የለም',err_exists:'ስልኩ ተመዝግቧል፤ ይግቡ',err_wrong:'ስልክ ወይም PIN ተሳስቷል',err_too_many:'ብዙ ሙከራ፤ ቆይተው ይሞክሩ',err_auth:'እባክዎ ይግቡ',err_error:'ስህተት ተፈጥሯል',
  pending:'በመጠባበቅ',confirmed:'ተረጋግጧል',shipped:'ተልኳል',delivered:'ደርሷል',cancelled:'ተሰርዟል',unpaid:'አልተከፈለም',deposit_paid:'ቀብድ ተከፍሏል',paid:'ተከፍሏል',refunded:'ተመላሽ'},
-en:{home:'Home',req:'Request an item',reqhint:'Ask for an item that is not in the shop, with a photo or text. We agree on the price in chat.',reqtext:'What you want (type, colour, size…)',reqqty:'Quantity',reqphoto:'Photo (from gallery, optional)',reqsend:'Send request',reqtitle:'Special order',reqgot:'Request received. We will reply here',photo:'Photo sent',chat:'Help / Feedback',regfirst:'Register with your name and phone to order',payto:'Pay first, then add your proof',shot:'Payment screenshot (choose from gallery)',txid:'or Transaction ID',attach:'Attach your screenshot on Telegram/WhatsApp too',type:'Type your message…',hello:'Hello! How can we help? Pick below or write to us.',qpay:'How do I pay?',apay:'Pay to the Telebirr or bank account shown in the cart, add a screenshot or Transaction ID, then place the order.',qtrack:'Where is my order?',atrack:'Use “Track Order” with your order number and phone, or Account → My orders.',you:'You',shop:'ARHIBU',err_proof:'Add a payment screenshot or a valid Transaction ID',err_used_proof:'This payment proof was already used',err_filetype:'Choose an image (JPG, PNG)',err_toobig:'Image is over 5MB',deals:'Deals',best:'Best Sellers',track:'Track Order',featured:'Featured Products',viewall:'View all products',shopnow:'Shop Now',h1:'Everything You Need,',h2:'All in One Place',h3:'Shop with confidence at ARHIBU',s1:'Delivery',s1d:'To your address',s2:'Payment',s2d:'Telebirr or bank',s3:'Support',s3d:'On Telegram and WhatsApp',quick:'Quick Links',care:'Customer Care',follow:'Follow Us',news:'Get new deals by email',email:'Your email address',sub:'Subscribe',faq:'FAQs',returns:'Return Policy',privacy:'Privacy Policy',code:'Order number (AR-…)',err_notfound:'Order not found',cats:'Categories',cart:'Cart',wish:'Wishlist',acct:'Account',search:'Search products…',all:'All',more:'More',add:'Add to cart',etb:'ETB',out:'Sold out',low:'Only {n} left',empty:'Nothing here yet',total:'Total',checkout:'Order',name:'Name',phone:'Phone (09… / 07…)',address:'Address',note:'Note (optional)',method:'Payment method',cod:'On delivery',telebirr:'Telebirr',bank:'Bank',full:'Pay in full',deposit:'Deposit',now:'To pay',place:'Place order',done:'Your order is saved',send:'Tap one to send the order to the shop',copy:'Copy',copied:'Copied',payinfo:'Pay, then send the receipt. It shows “Paid” once the shop confirms.',noacct:'Number not posted yet; contact the shop',register:'Register',login:'Log in',pin:'PIN (4–6 digits)',logout:'Log out',myorders:'My orders',reviews:'Reviews',write:'Write a review',submit:'Send',needlogin:'Log in to review',about:'About us',contact:'Contact',install:'Install app',ios:'Use “Add to Home Screen” in your browser menu',link:'Copy link',share:'Share',
+en:{home:'Home',rec:'Record voice (up to 2 min)',recstop:'Stop',recdel:'Delete',voice:'Voice sent',err_mic:'Microphone blocked. Open in Chrome or Safari',err_empty:'Type a message or record voice',listen:'Listen',req:'Request an item',reqhint:'Ask for an item that is not in the shop, with a photo or text. We agree on the price in chat.',reqtext:'What you want (type, colour, size…)',reqqty:'Quantity',reqphoto:'Photo (from gallery, optional)',reqsend:'Send request',reqtitle:'Special order',reqgot:'Request received. We will reply here',photo:'Photo sent',chat:'Help / Feedback',regfirst:'Register with your name and phone to order',payto:'Pay first, then add your proof',shot:'Payment screenshot (choose from gallery)',txid:'or Transaction ID',attach:'Attach your screenshot on Telegram/WhatsApp too',type:'Type your message…',hello:'Hello! How can we help? Pick below or write to us.',qpay:'How do I pay?',apay:'Pay to the Telebirr or bank account shown in the cart, add a screenshot or Transaction ID, then place the order.',qtrack:'Where is my order?',atrack:'Use “Track Order” with your order number and phone, or Account → My orders.',you:'You',shop:'ARHIBU',err_proof:'Add a payment screenshot or a valid Transaction ID',err_used_proof:'This payment proof was already used',err_filetype:'Choose an image (JPG, PNG)',err_toobig:'Image is over 5MB',deals:'Deals',best:'Best Sellers',track:'Track Order',featured:'Featured Products',viewall:'View all products',shopnow:'Shop Now',h1:'Everything You Need,',h2:'All in One Place',h3:'Shop with confidence at ARHIBU',s1:'Delivery',s1d:'To your address',s2:'Payment',s2d:'Telebirr or bank',s3:'Support',s3d:'On Telegram and WhatsApp',quick:'Quick Links',care:'Customer Care',follow:'Follow Us',news:'Get new deals by email',email:'Your email address',sub:'Subscribe',faq:'FAQs',returns:'Return Policy',privacy:'Privacy Policy',code:'Order number (AR-…)',err_notfound:'Order not found',cats:'Categories',cart:'Cart',wish:'Wishlist',acct:'Account',search:'Search products…',all:'All',more:'More',add:'Add to cart',etb:'ETB',out:'Sold out',low:'Only {n} left',empty:'Nothing here yet',total:'Total',checkout:'Order',name:'Name',phone:'Phone (09… / 07…)',address:'Address',note:'Note (optional)',method:'Payment method',cod:'On delivery',telebirr:'Telebirr',bank:'Bank',full:'Pay in full',deposit:'Deposit',now:'To pay',place:'Place order',done:'Your order is saved',send:'Tap one to send the order to the shop',copy:'Copy',copied:'Copied',payinfo:'Pay, then send the receipt. It shows “Paid” once the shop confirms.',noacct:'Number not posted yet; contact the shop',register:'Register',login:'Log in',pin:'PIN (4–6 digits)',logout:'Log out',myorders:'My orders',reviews:'Reviews',write:'Write a review',submit:'Send',needlogin:'Log in to review',about:'About us',contact:'Contact',install:'Install app',ios:'Use “Add to Home Screen” in your browser menu',link:'Copy link',share:'Share',
  err_invalid:'Please fill in the details correctly',err_stock:'Not enough stock',err_gone:'Product unavailable',err_exists:'Phone already registered; log in',err_wrong:'Wrong phone or PIN',err_too_many:'Too many tries; wait a while',err_auth:'Please log in',err_error:'Something went wrong',
  pending:'Pending',confirmed:'Confirmed',shipped:'Shipped',delivered:'Delivered',cancelled:'Cancelled',unpaid:'Unpaid',deposit_paid:'Deposit paid',paid:'Paid',refunded:'Refunded'}};
 let lang = get('lang','am'), cart = get('cart',{}), wish = get('wish',[]), user = get('user',null), S, q = '', cat = '', slide = 0, timer, placed;
@@ -34,7 +34,8 @@ function board() {
   const b = S.banners;
   if (!b.length) { el.className = 'board hero'; el.innerHTML = `<div><h1>${t('h1')}<span>${t('h2')}</span></h1><p><b>${t('h3')}</b></p><a class="btn" href="#/all">${t('shopnow')} →</a></div><img src="hero.jpg" alt="">`; return; }
   el.className = 'board slider';
-  el.innerHTML = b.map(x => `<div class="slide">${x.video ? `<video src="${esc(x.src)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
+  el.innerHTML = b.map(x => `<div class="slide">${AUDIO.test(x.src) ? `<div class="aud"><img src="${esc(S.settings.logo || 'logo.png')}" alt="" draggable="false"><button data-play>▶️ ${t('listen')}</button><audio src="${esc(x.src)}" preload="none"></audio></div>`
+    : x.video ? `<video src="${esc(x.src)}" muted playsinline preload="metadata"></video><button class="snd" data-snd aria-label="sound">🔇</button>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
     + (b.length > 1 ? `<button class="nav prev" data-go="-1" aria-label="previous">‹</button><button class="nav next" data-go="1" aria-label="next">›</button><div class="dots">${b.map((_,i)=>`<i data-to="${i}"></i>`).join('')}</div>` : '');
   const n = b.length, slides = $$('.slide', el);
   const show = (to, dir = 1) => {
@@ -42,14 +43,24 @@ function board() {
     const from = slides.findIndex(x => x.classList.contains('on')); slide = ((to % n) + n) % n;
     el.style.setProperty('--d', dir);
     slides.forEach((x, i) => { x.className = 'slide' + (i === slide ? ' on ' + (from < 0 || from === slide ? '' : 'fx-' + FX[slide % FX.length]) : i === from ? ' old' : '');
-      const v = $('video', x); if (v) { v.loop = n < 2; if (i === slide) { v.currentTime = 0; v.play().catch(() => {}); v.onended = () => n > 1 && show(slide + 1); } else v.pause(); } });
+      const v = $('video', x), au = $('audio', x);
+      if (au && i !== slide) au.pause();
+      if (v) { if (i !== slide) { v.pause(); v.muted = true; $('[data-snd]', x).textContent = '🔇'; } else { v.loop = n < 2; v.currentTime = 0; v.play().catch(() => {}); v.onended = () => n > 1 && show(slide + 1); } } });
     $$('.dots i', el).forEach((d, i) => d.classList.toggle('on', i === slide));
-    if (n > 1) timer = setTimeout(() => el.isConnected && show(slide + 1), b[slide].video ? 30000 : 4500);
+    wait(AUDIO.test(b[slide].src) ? 6000 : b[slide].video ? 30000 : 4500);
+  };
+  // ድምፅ እየተሰማ ከሆነ እስኪያልቅ አይቀየርም
+  const wait = ms => { clearTimeout(timer); if (n > 1) timer = setTimeout(() => el.isConnected && show(slide + 1), ms); };
+  const sound = e => {
+    const x = slides[slide], au = $('audio', x), v = $('video', x), p = e.target.closest('[data-play]');
+    if (p) { if (au.paused) { au.play().catch(() => {}); clearTimeout(timer); p.textContent = '⏸'; au.onended = () => show(slide + 1); } else { au.pause(); p.textContent = '▶️ ' + t('listen'); wait(6000); } }
+    const s = e.target.closest('[data-snd]');
+    if (s) { v.muted = !v.muted; s.textContent = v.muted ? '🔇' : '🔊'; if (v.muted) wait(30000); else { v.loop = false; if (v.ended) v.currentTime = 0; v.play().catch(() => {}); clearTimeout(timer); } }
   };
   let x0 = null;
   el.onpointerdown = e => { x0 = e.target.closest('button, .dots') ? null : e.clientX; };
   el.onpointerup = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (n > 1 && Math.abs(dx) > 30) { const d = dx < 0 ? 1 : -1; show(slide + d, d); } };
-  el.onclick = e => { const g = e.target.closest('[data-go]'), d = e.target.closest('[data-to]');
+  el.onclick = e => { sound(e); const g = e.target.closest('[data-go]'), d = e.target.closest('[data-to]');
     if (g) show(slide + Number(g.dataset.go), Number(g.dataset.go)); else if (d) show(Number(d.dataset.to), Number(d.dataset.to) > slide ? 1 : -1); };
   show(slide);
 }
@@ -103,11 +114,38 @@ function cartView() {
   <button class="full">${t('place')}</button></form>`}`;
 }
 let chatTimer;
+const VOICE = /\[voice:[0-9a-f-]{36}\.(?:m4a|weba|ogg)\]/g;
+let voice, recorder;
+const recBox = () => { voice = null; return `<div class="rec"><button type="button" class="light" data-rec>🎤 ${t('rec')}</button></div>`; };
+async function record(box) {
+  if (recorder?.state === 'recording') return recorder.stop();
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast(t('err_mic')); }
+  const type = ['audio/mp4', 'audio/webm', 'audio/ogg'].find(x => MediaRecorder.isTypeSupported(x)), parts = [];
+  const r = recorder = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 32000 }), btn = $('[data-rec]', box);
+  let s = 0; const label = () => btn.textContent = `⏹ ${t('recstop')} ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} / 2:00`;
+  const tick = setInterval(() => { s++; label(); if (s >= 120 || !box.isConnected) r.stop(); }, 1000); label();
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    clearInterval(tick); stream.getTracks().forEach(x => x.stop()); if (!box.isConnected) return;
+    voice = new Blob(parts, { type });
+    box.innerHTML = `<audio controls src="${URL.createObjectURL(voice)}"></audio><button type="button" class="light" data-recdel>🗑 ${t('recdel')}</button>`;
+  };
+  r.start();
+}
+document.addEventListener('click', e => {
+  const box = e.target.closest('.rec'); if (!box) return;
+  if (e.target.closest('[data-rec]')) record(box);
+  if (e.target.closest('[data-recdel]')) box.outerHTML = recBox();
+});
+const voiceTag = async () => {
+  if (recorder?.state === 'recording') { await new Promise(ok => { recorder.addEventListener('stop', ok, { once: true }); recorder.stop(); }); }
+  return voice ? ` [voice:${await uploadReceipt(voice)}]` : '';
+};
 const PHOTO = /\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g;
 // ሱቁ ውስጥ የሌለ እቃ ማዘዣ፤ ወደ ቻት ይላካል
 const requestView = () => !user ? regForm() : `<form class="box" id="reqf"><h2>📦 ${t('req')}</h2><p class="mut">${t('reqhint')}</p>
-  <textarea name="item" rows="4" maxlength="800" required placeholder="${t('reqtext')}"></textarea><input name="qty" type="number" min="1" max="999" value="1" aria-label="${t('reqqty')}">
-  <label>${t('reqphoto')}<input name="photo" type="file" accept="image/*"></label><button class="full">${t('reqsend')}</button></form>`;
+  <textarea name="item" rows="4" maxlength="800" placeholder="${t('reqtext')}"></textarea><input name="qty" type="number" min="1" max="999" value="1" aria-label="${t('reqqty')}">
+  ${recBox()}<label>${t('reqphoto')}<input name="photo" type="file" accept="image/*"></label><button class="full">${t('reqsend')}</button></form>`;
 // ትልቅ የስልክ ፎቶ ከ5MB እንዳያልፍ እናሳንሳለን
 async function shrink(file) {
   const img = await createImageBitmap(file).catch(() => null); if (!img) return file;
@@ -118,13 +156,13 @@ async function shrink(file) {
 async function loadChat() {
   clearTimeout(chatTimer); if (!$('#msgs')) return;
   const a = await api('/api/chat').catch(() => null), el = $('#msgs'); if (!el) return;
-  if (a && el.dataset.n !== String(a.length)) { el.dataset.n = a.length; el.innerHTML = a.map(m => `<div class="msg ${m.admin?'':'me'}"><b>${t(m.admin?'shop':'you')}</b><br>${esc(m.text).replace(PHOTO, '📷 ' + t('photo'))}</div>`).join(''); el.lastElementChild?.scrollIntoView({block:'nearest'}); }
+  if (a && el.dataset.n !== String(a.length)) { el.dataset.n = a.length; el.innerHTML = a.map(m => `<div class="msg ${m.admin?'':'me'}"><b>${t(m.admin?'shop':'you')}</b><br>${esc(m.text).replace(PHOTO, '📷 ' + t('photo')).replace(VOICE, '🎤 ' + t('voice'))}</div>`).join(''); el.lastElementChild?.scrollIntoView({block:'nearest'}); }
   chatTimer = setTimeout(loadChat, 8000);
 }
 function chatView() {
   setTimeout(loadChat);
   return `<div class="box"><h2>💬 ${t('chat')}</h2><div class="msg">${t('hello')}</div><div class="row">${['qpay','qtrack'].map(k=>`<button class="light" data-faq="${k}">${t(k)}</button>`).join('')}</div><div id="faq"></div><div id="msgs"></div>
-  <form id="chatf" class="row"><input class="grow" name="text" required maxlength="1000" placeholder="${t('type')}"><button>${t('submit')}</button></form></div>`;
+  <form id="chatf" class="row"><input class="grow" name="text" maxlength="900" placeholder="${t('type')}"><button>${t('submit')}</button>${recBox()}</form></div>`;
 }
 const message = o => [`ARHIBU ${o.code}`, ...o.items.map(i=>`• ${L(i,'nameAm','nameEn')} × ${i.qty} = ${etb(i.price*i.qty)}`), `${t('total')}: ${etb(o.total)}`,
   `${t('method')}: ${t(o.method)} — ${t(o.plan)} (${etb(o.due)})`, `${t('name')}: ${o.name}`, `📞 ${o.phone}`, `📍 ${o.address}`, o.txid && `Transaction ID: ${o.txid}`, o.note].filter(Boolean).join('\n');
@@ -197,11 +235,17 @@ document.addEventListener('submit', async e => {
     if (f.id === 'subf') { await api('/api/subscribe', {method:'POST', body:data}); f.reset(); toast('✓'); }
     if (f.id === 'trackf') { const o = await api('/api/track', {method:'POST', body:data}); $('#tres').innerHTML = `<h3>${esc(o.code)}</h3><p>${t(o.status)} · ${t(o.payment)}<br>${etb(o.total)}</p>`; }
     if (f.id === 'reqf') {
+      if (!data.item.trim() && !voice && recorder?.state !== 'recording') throw new Error('empty');
+      const clip = await voiceTag();
       const pic = data.photo?.size ? ` [photo:${await uploadReceipt(await shrink(data.photo))}]` : '';
-      await api('/api/chat', {method:'POST', token:user?.token, body:{text:`🛒 ${t('reqtitle')}\n${data.item}\n${t('reqqty')}: ${data.qty}${pic}`}});
+      await api('/api/chat', {method:'POST', token:user?.token, body:{text:`🛒 ${t('reqtitle')}\n${data.item}\n${t('reqqty')}: ${data.qty}${pic}${clip}`}});
+      voice = null;
       location.hash = '#/chat'; toast(t('reqgot'));
     }
-    if (f.id === 'chatf') { await api('/api/chat', {method:'POST', body:data, token:user?.token}); f.reset(); await loadChat(); }
+    if (f.id === 'chatf') {
+      if (!data.text.trim() && !voice && recorder?.state !== 'recording') throw new Error('empty');
+      const clip = await voiceTag();
+      await api('/api/chat', {method:'POST', body:{text:(data.text.trim() + clip).trim()}, token:user?.token}); f.reset(); $('.rec', f).outerHTML = recBox(); await loadChat(); }
     if (f.id === 'auth') { user = await api('/api/register', {method:'POST', body:data}); put('user',user); render(); }
     if (f.id === 'rform') { await api('/api/reviews/'+f.dataset.id, {method:'POST', body:{...data, stars:Number(data.stars)}, token:user.token}); await load(); }
     if (f.id === 'order') {
