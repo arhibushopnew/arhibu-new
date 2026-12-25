@@ -6,9 +6,30 @@ const METHOD = {cod:'ሲደርስ',telebirr:'ቴሌብር',bank:'ባንክ'};
 const ERR = {wrong:'ስልክ ወይም የይለፍ ቃል ተሳስቷል',stock:'በቂ ክምችት የለም',used:'ምድቡ ምርት አለው',max:'ከፍተኛው ቁጥር ደርሷል',filetype:'የፋይሉ ዓይነት አይፈቀድም (JPG, PNG, WEBP፣ ለባነር MP4/WEBM)',toobig:'ፋይሉ ከ25MB በላይ ነው',invalid:'መረጃውን ይፈትሹ',too_many:'ብዙ ሙከራ፤ ቆይተው ይሞክሩ'};
 const opts = (o, v) => Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
 const call = (u, method, body) => api('/api/admin'+u, {method, body, token});
+let watch;
+const deviceName = () => { const u = navigator.userAgent; return (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'ሌላ') + ' · ' + (/SamsungBrowser/.test(u) ? 'Samsung' : /Edg/.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'ማሰሻ'); };
+const device = (act, id) => api('/api/admin/device', { method: 'POST', body: { act, id, device: deviceId(), name: deviceName() }, token });
+// a removed device is thrown out within seconds, even if it just sits there
+async function check() {
+  if (!token) return;
+  try { const me = await device('register'); if (me.status !== 'approved') return waiting(me.status); } catch (e) { if (e.status === 401) { token = null; return draw(); } }
+  watch = setTimeout(check, 15000);
+}
+function waiting(status) {
+  clearTimeout(watch); D = null; $('#out').hidden = false; $$('.viewer').forEach(x => x.remove());
+  $('#view').innerHTML = `<div class="box"><h2>${status === 'blocked' ? '⛔ ይህ መሣሪያ ታግዷል' : '⏳ ፈቃድ በመጠባበቅ ላይ'}</h2><p>ዋናው አድሚን በ “መሣሪያዎች” ውስጥ ሲፈቅድ ይከፈታል።</p></div>`;
+  if (status !== 'blocked') watch = setTimeout(load, 6000);
+}
 async function load() {
+  clearTimeout(watch);
   if (!token) return draw();
-  try { D = await call('/all'); draw(); } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
+  try {
+    const me = await device('register');
+    if (me.status !== 'approved') return waiting(me.status);
+    D = await call('/all'); D.owner = me.owner;
+    if (me.owner) D.devices = (await device('list')).devices; else if (tab === 'devices') tab = 'orders';
+    draw(); watch = setTimeout(check, 15000);
+  } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
 }
 const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
 const V = {
@@ -17,6 +38,7 @@ orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል<
   <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
   ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
   <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>'),
+devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
 chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
   return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
     return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b><button class="light" data-cdel="${d}">🗑</button></div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
@@ -52,11 +74,11 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
-const TABS = {orders:'ትዕዛዞች',chat:'ቻት',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
 function draw() {
   $('#out').hidden = !token;
   $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
-    : `<div class="atabs">${Object.entries(TABS).map(([k,l])=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${l}</button>`).join('')}</div>${V[tab]()}`;
+    : `<div class="atabs">${Object.entries(TABS).filter(([k])=>k!=='devices'||D.owner).map(([k,l])=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${l}</button>`).join('')}</div>${V[tab]()}`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -68,6 +90,7 @@ document.addEventListener('click', async e => {
     if (d.cdel) { if (!confirm('ውይይቱ ይሰረዝ?')) return; await api('/api/admin/chat',{method:'DELETE',body:{device:d.cdel},token}); return load(); }
     if (d.receipt) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(d.receipt); img.onclick = () => img.remove(); document.body.append(img); return; }
     if (d.nobg !== undefined) { await api('/api/admin/background',{method:'PUT',body:{old:D.settings.bgImage},token}); return load(); }
+    if (d.dev) { await device(d.dev, d.id); return load(); }
     if (d.tab) { tab = d.tab; edit = null; return load(); }
     if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
     if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }

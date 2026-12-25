@@ -157,6 +157,7 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
     const old = body.get ? body.get('old') : body.old;
     await admin({ act: 'settings', data: { bgImage: src } }); removeFiles([old]); return { ok: true };
   }
+  if (b === 'device') return asAdmin(t => rpc('device_api', body, t));
   if (b === 'settings') return admin({ act: 'settings', data: body });
   if (b === 'reset-pin') return admin({ act: 'reset_pin', id: c });
   if (b === 'password') {
