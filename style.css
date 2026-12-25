@@ -75,3 +75,8 @@ footer{background:var(--ink);color:#fff;margin-top:20px}footer .cols{max-width:1
 body.bg-genna::before{content:"";position:fixed;z-index:-1;left:0;right:0;top:165px;bottom:62px;background:url(bg-genna-mobile.jpg) center/cover no-repeat}
 @media(min-width:800px){body.bg-genna::before{top:113px;bottom:0;background-image:url(bg-genna-desktop.jpg)}}
 body.bg-genna .head,body.bg-genna main>h2{background:#ffffffe6;border-radius:12px;padding:0 12px}
+#inst{position:fixed;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:15;max-width:420px;margin:auto;background:#fff;color:#101C38;border:2px solid #FFC928;border-radius:18px;padding:14px;box-shadow:0 8px 30px #0005}
+#inst .hd{display:flex;gap:12px;align-items:center;padding-right:28px}#inst img{width:64px;height:64px;border-radius:14px;box-shadow:0 1px 6px #0003}#inst small{display:block;color:#555;margin-top:2px}
+#inst .x{position:absolute;top:6px;right:8px;background:none;color:#555;border:0;padding:4px 8px;width:auto}
+#inst .go{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:#073BCE;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:800;text-align:center;font-size:1rem}
+#inst ol{margin:10px 0 0;padding-left:22px;line-height:1.8}
