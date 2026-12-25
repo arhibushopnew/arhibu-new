@@ -161,6 +161,14 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
     try { return await change({ act: b === 'banners' ? 'banner_add' : b === 'logo' ? 'logo' : 'category_image', id: c, src }); } catch (e) { removeFiles([src]); throw e; }
   }
   if (b === 'categories') return admin({ ...body, act: 'category' });
+  if (b === 'welcome') {
+    const file = body.get?.('file');
+    if (file && !file.type.startsWith('audio')) throw fail('filetype');
+    const src = file ? await upload(file, true) : '';
+    const old = body.get ? body.get('old') : body.old;
+    try { await admin({ act: 'settings', data: { welcomeAudio: src } }); } catch (e) { removeFiles([src]); throw e; }
+    removeFiles([old]); return { ok: true };
+  }
   if (b === 'background') {
     const src = body.get?.('file') ? await upload(body.get('file')) : '';
     const old = body.get ? body.get('old') : body.old;
