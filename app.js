@@ -35,7 +35,7 @@ function board() {
   if (!b.length) { el.className = 'board hero'; el.innerHTML = `<div><h1>${t('h1')}<span>${t('h2')}</span></h1><p><b>${t('h3')}</b></p><a class="btn" href="#/all">${t('shopnow')} →</a></div><img src="hero.jpg" alt="">`; return; }
   el.className = 'board slider';
   el.innerHTML = b.map(x => `<div class="slide">${AUDIO.test(x.src) ? `<div class="aud"><img src="${esc(S.settings.logo || 'logo.png')}" alt="" draggable="false"><button data-play>▶️ ${t('listen')}</button><audio src="${esc(x.src)}" preload="none"></audio></div>`
-    : x.video ? `<video src="${esc(x.src)}" muted playsinline preload="metadata"></video><button class="snd" data-snd aria-label="sound">🔇</button>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
+    : x.video ? `<video src="${esc(x.src)}#t=0.1" loop playsinline preload="metadata"></video><button class="snd" data-snd aria-label="play">▶️</button>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
     + (b.length > 1 ? `<button class="nav prev" data-go="-1" aria-label="previous">‹</button><button class="nav next" data-go="1" aria-label="next">›</button><div class="dots">${b.map((_,i)=>`<i data-to="${i}"></i>`).join('')}</div>` : '');
   const n = b.length, slides = $$('.slide', el);
   const show = (to, dir = 1) => {
@@ -45,9 +45,9 @@ function board() {
     slides.forEach((x, i) => { x.className = 'slide' + (i === slide ? ' on ' + (from < 0 || from === slide ? '' : 'fx-' + FX[slide % FX.length]) : i === from ? ' old' : '');
       const v = $('video', x), au = $('audio', x);
       if (au && i !== slide) au.pause();
-      if (v) { if (i !== slide) { v.pause(); v.muted = true; $('[data-snd]', x).textContent = '🔇'; } else { v.loop = n < 2; v.currentTime = 0; v.play().catch(() => {}); v.onended = () => n > 1 && show(slide + 1); } } });
+      if (v) { v.pause(); $('[data-snd]', x).textContent = '▶️'; } });
     $$('.dots i', el).forEach((d, i) => d.classList.toggle('on', i === slide));
-    wait(AUDIO.test(b[slide].src) ? 6000 : b[slide].video ? 30000 : 4500);
+    wait(AUDIO.test(b[slide].src) ? 6000 : b[slide].video ? 8000 : 4500);
   };
   // ድምፅ እየተሰማ ከሆነ እስኪያልቅ አይቀየርም
   const wait = ms => { clearTimeout(timer); if (n > 1) timer = setTimeout(() => el.isConnected && show(slide + 1), ms); };
@@ -55,7 +55,7 @@ function board() {
     const x = slides[slide], au = $('audio', x), v = $('video', x), p = e.target.closest('[data-play]');
     if (p) { if (au.paused) { au.play().catch(() => {}); clearTimeout(timer); p.textContent = '⏸'; au.onended = () => show(slide + 1); } else { au.pause(); p.textContent = '▶️ ' + t('listen'); wait(6000); } }
     const s = e.target.closest('[data-snd]');
-    if (s) { v.muted = !v.muted; s.textContent = v.muted ? '🔇' : '🔊'; if (v.muted) wait(30000); else { v.loop = false; if (v.ended) v.currentTime = 0; v.play().catch(() => {}); clearTimeout(timer); } }
+    if (s) { if (v.paused) { hello.pause(); v.play().catch(() => {}); clearTimeout(timer); s.textContent = '⏸'; } else { v.pause(); s.textContent = '▶️'; wait(8000); } }
   };
   let x0 = null;
   el.onpointerdown = e => { x0 = e.target.closest('button, .dots') ? null : e.clientX; };
@@ -149,7 +149,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('#welcome'); if (!b) return;
   if (!hello.paused) return hello.pause();
   if (hello.src !== b.dataset.src) hello.src = b.dataset.src;
-  $$('#board audio, #board video').forEach(x => x.tagName === 'VIDEO' ? x.muted = true : x.pause());
+  $$('#board audio, #board video').forEach(x => x.pause());
+  $$('#board [data-snd]').forEach(x => x.textContent = '▶️');
   hello.play().catch(() => toast(t('err_error')));
 });
 const PHOTO = /\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g;

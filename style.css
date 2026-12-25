@@ -85,4 +85,4 @@ body.bg-genna .head,body.bg-genna main>h2{background:#ffffffe6;border-radius:12p
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .rec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;margin-top:6px}.rec audio{max-width:100%}
 .aud{box-sizing:border-box;padding-bottom:24px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}.aud img{width:auto!important;height:50%!important;object-fit:contain!important;pointer-events:none}
-.snd{position:absolute;right:10px;bottom:10px;z-index:3;border-radius:50%;width:40px;height:40px;padding:0;background:#0008;color:#fff}
+.snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;border-radius:50%;width:56px;height:56px;padding:0;background:#0008;color:#fff;font-size:1.3rem}

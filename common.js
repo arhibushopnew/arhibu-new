@@ -51,10 +51,11 @@ function qrData() {
 // ---------- Supabase ----------
 const fail = (code, extra) => Object.assign(new Error(code), extra, { status: code === 'auth' ? 401 : 400 });
 const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
-async function sb(path, { method = 'POST', body, token, raw, type } = {}) {
+async function sb(path, { method = 'POST', body, token, raw, type, cache } = {}) {
   const k = CONFIG.key, headers = { apikey: k };
   const bearer = token || (k.startsWith('eyJ') ? k : null); if (bearer) headers.authorization = 'Bearer ' + bearer;
   if (body) headers['content-type'] = type || 'application/json';
+  if (cache) headers['cache-control'] = cache;
   const r = await fetch(CONFIG.url + path, { method, headers, body: raw ? body : body && JSON.stringify(body) });
   const d = await r.json().catch(() => null);
   if (!r.ok) throw fail(r.status === 401 || r.status === 403 ? 'auth' : r.status === 429 ? 'too_many' : r.status === 413 ? 'toobig' : 'error', { http: r.status, detail: d });
@@ -86,14 +87,24 @@ const seconds = file => new Promise(ok => {
   const done = d => { URL.revokeObjectURL(url); ok(Number.isFinite(d) ? d : 0); };
   m.preload = 'metadata'; m.onloadedmetadata = () => done(m.duration); m.onerror = () => done(0); setTimeout(() => done(0), 5000); m.src = url;
 });
+// ትልቅ ፎቶ የደንበኛን ዳታ እንዳይበላ እናሳንሳለን
+async function lighten(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
+  const img = await createImageBitmap(file).catch(() => null); if (!img) return file;
+  const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const out = await new Promise(ok => c.toBlob(ok, 'image/webp', .8));
+  return out && out.size < file.size ? out : file;
+}
 async function upload(file, video) {
+  file = await lighten(file);
   const ext = EXT[file.type];
   const media = /^(video|audio)/.test(file.type);
   if (!ext || (!video && media)) throw fail('filetype');
   if (file.size > 50 * 1024 * 1024) throw fail('toobig');
   if (media && await seconds(file) > 121) throw fail('toolong');
   const name = crypto.randomUUID() + '.' + ext;
-  await asAdmin(t => sb('/storage/v1/object/media/' + name, { body: file, raw: true, type: file.type, token: t }));
+  await asAdmin(t => sb('/storage/v1/object/media/' + name, { body: file, raw: true, type: file.type, token: t, cache: 'max-age=31536000' }));
   return CONFIG.url + '/storage/v1/object/public/media/' + name;
 }
 async function uploadReceipt(file) {
