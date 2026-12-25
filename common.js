@@ -39,9 +39,9 @@ function applyTheme(s) {
   }
   document.body.append(fx);
 }
-const siteUrl = () => new URL('.', location.href).href.split('#')[0];
+const siteUrl = () => new URL('.', location.href).href.split('#')[0] + '?v=2'; // ?v=2: Telegram የሎጎ ምስሉን እንዲያሳይ
 function qrData() {
-  const q = qrcode(0, 'M'); q.addData(siteUrl()); q.make();
+  const q = qrcode(0, 'H'); q.addData(siteUrl()); q.make();
   const n = q.getModuleCount(), s = 10, c = document.createElement('canvas'); c.width = c.height = (n + 4) * s;
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#101C38';
   for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 2) * s, (r + 2) * s, s, s);
@@ -169,3 +169,21 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
   }
   throw fail('invalid');
 }
+
+// ሎጎውን QR መሃል ላይ ያስቀምጣል
+document.addEventListener('load', function brandQr(e) {
+  const img = e.target;
+  if (!img.classList?.contains('qr') || img.dataset.logo) return;
+  img.dataset.logo = '1';
+  const logo = new Image();
+  logo.onload = () => {
+    const n = 800, c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = n; x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, n, n);
+    x.imageSmoothingEnabled = true; x.fillStyle = '#fff';
+    x.beginPath(); x.arc(n / 2, n / 2, n * .125, 0, 2 * Math.PI); x.fill();
+    x.drawImage(logo, n * .385, n * .385, n * .23, n * .23);
+    const url = c.toDataURL('image/png'), a = img.parentElement.querySelector('a[download]');
+    img.src = url; if (a) a.href = url;
+  };
+  logo.src = 'logo.png';
+}, true);

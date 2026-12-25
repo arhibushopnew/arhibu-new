@@ -80,3 +80,6 @@ body.bg-genna .head,body.bg-genna main>h2{background:#ffffffe6;border-radius:12p
 #inst .x{position:absolute;top:6px;right:8px;background:none;color:#555;border:0;padding:4px 8px;width:auto}
 #inst .go{display:block;width:100%;box-sizing:border-box;margin-top:12px;background:#073BCE;color:#fff;border:0;border-radius:12px;padding:12px;font-weight:800;text-align:center;font-size:1rem}
 #inst ol{margin:10px 0 0;padding-left:22px;line-height:1.8}
+#install{color:#fff}
+#install.pulse{animation:pulse .9s ease-in-out infinite;position:relative;z-index:5;box-shadow:0 0 0 4px #FFC928}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}

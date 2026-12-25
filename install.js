@@ -32,15 +32,33 @@
       ${help ? '' : `<button class="go">⬇ ${a ? 'አፑን ጫን' : 'Install app'}</button>`}`;
     document.body.append(box);
     box.querySelector('.x').onclick = () => { later(); close(); };
-    const b = box.querySelector('button.go'); if (b) b.onclick = install;
+    const b = box.querySelector('button.go'); if (b) b.onclick = point;
   }
+  let pulse = false;
+  const mark = () => {
+    const b = pulse && document.querySelector('#install:not(.pulse)');
+    if (b) { b.classList.add('pulse'); setTimeout(() => b.scrollIntoView({ block: 'center', behavior: 'smooth' }), 100); }
+  };
+  // ካርዱ ሲነካ ወደ አካውንት ወስዶ "አፑን ጫን" ቁልፍን ያሳያል
+  function point() { close(); later(); pulse = true; location.hash = '#/account'; mark(); }
   async function install() {
-    if (!ev) return show(true);
+    pulse = false; document.querySelector('#install')?.classList.remove('pulse');
+    if (!ev) {
+      // Telegram ውስጥ ከሆነ መጫን አይቻልም፤ በ Chrome ተመሳሳዩን ቦታ ይከፍታል
+      if (android && !new URLSearchParams(location.search).has('install')) {
+        setTimeout(() => { if (!document.hidden) show(true); }, 1800);
+        location.href = `intent://${location.host}${location.pathname}?install=1#Intent;scheme=https;package=com.android.chrome;end`;
+        return;
+      }
+      return show(true);
+    }
     const e = ev; ev = null; close(); e.prompt();
     if ((await e.userChoice).outcome !== 'accepted') later();
   }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
   addEventListener('appinstalled', () => { close(); later(); });
   window.installApp = install;
+  new MutationObserver(mark).observe(document.getElementById('view'), { childList: true, subtree: true });
+  if (!standalone() && new URLSearchParams(location.search).has('install')) return point();
   if (!standalone() && (ios || android)) setTimeout(() => { if (!box && !snoozed()) show(false); }, 2500);
 })();
