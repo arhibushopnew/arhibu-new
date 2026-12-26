@@ -11,7 +11,8 @@ const prod = id => S.products.find(p => p.id === id);
 const oops = e => toast(T[lang]['err_' + e.message] || t('err_error'));
 const stockTag = p => p.stock < 1 ? `<span class="out">${t('out')}</span>` : p.stock <= 5 ? `<span class="low">⚠ ${t('low').replace('{n}',p.stock)}</span>` : '';
 const priceTag = p => `<div class="price"><b>${etb(p.final)}</b>${p.discount ? `<s>${money(p.price)}</s>` : ''}</div>`;
-const photo = (u,p) => u ? `<img src="${esc(u)}" alt="${esc(L(p,'nameAm','nameEn'))}" loading="lazy">` : '🛍️';
+const VIDEO = /\.(mp4|webm)$/i;
+const photo = (u,p) => u && VIDEO.test(u) ? `<video src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video>` : u ? `<img src="${esc(u)}" alt="${esc(L(p,'nameAm','nameEn'))}" loading="lazy">` : '🛍️';
 const card = p => `<div class="card"><a href="#/p/${p.id}"><div class="frame">${photo(p.photos[0],p)}</div></a>${p.discount?`<span class="off">-${p.discount}%</span>`:''}
 <button class="heart" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button><a href="#/p/${p.id}">${esc(L(p,'nameAm','nameEn'))}</a>
 ${p.count?`<span class="stars">★ ${p.rating.toFixed(1)} <span class="mut">(${p.count})</span></span>`:''}${priceTag(p)}${stockTag(p)}
@@ -35,7 +36,7 @@ function board() {
   if (!b.length) { el.className = 'board hero'; el.innerHTML = `<div><h1>${t('h1')}<span>${t('h2')}</span></h1><p><b>${t('h3')}</b></p><a class="btn" href="#/all">${t('shopnow')} →</a></div><img src="hero.jpg" alt="">`; return; }
   el.className = 'board slider';
   el.innerHTML = b.map(x => `<div class="slide">${AUDIO.test(x.src) ? `<div class="aud"><img src="${esc(S.settings.logo || 'logo.png')}" alt="" draggable="false"><button data-play>▶️ ${t('listen')}</button><audio src="${esc(x.src)}" preload="none"></audio></div>`
-    : x.video ? `<video src="${esc(x.src)}#t=0.1" loop playsinline preload="metadata"></video><button class="snd" data-snd aria-label="play">▶️</button>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
+    : x.video ? `<video src="${esc(x.src)}" muted loop playsinline preload="metadata"></video><button class="snd" data-snd aria-label="sound">🔇</button>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
     + (b.length > 1 ? `<button class="nav prev" data-go="-1" aria-label="previous">‹</button><button class="nav next" data-go="1" aria-label="next">›</button><div class="dots">${b.map((_,i)=>`<i data-to="${i}"></i>`).join('')}</div>` : '');
   const n = b.length, slides = $$('.slide', el);
   const show = (to, dir = 1) => {
@@ -45,9 +46,9 @@ function board() {
     slides.forEach((x, i) => { x.className = 'slide' + (i === slide ? ' on ' + (from < 0 || from === slide ? '' : 'fx-' + FX[slide % FX.length]) : i === from ? ' old' : '');
       const v = $('video', x), au = $('audio', x);
       if (au && i !== slide) au.pause();
-      if (v) { v.pause(); $('[data-snd]', x).textContent = '▶️'; } });
+      if (v) { v.muted = true; $('[data-snd]', x).textContent = '🔇'; if (i !== slide) v.pause(); else { v.currentTime = 0; v.play().catch(() => {}); } } });
     $$('.dots i', el).forEach((d, i) => d.classList.toggle('on', i === slide));
-    wait(AUDIO.test(b[slide].src) ? 6000 : b[slide].video ? 8000 : 4500);
+    wait(AUDIO.test(b[slide].src) ? 6000 : b[slide].video ? 30000 : 4500);
   };
   // ድምፅ እየተሰማ ከሆነ እስኪያልቅ አይቀየርም
   const wait = ms => { clearTimeout(timer); if (n > 1) timer = setTimeout(() => el.isConnected && show(slide + 1), ms); };
@@ -55,7 +56,7 @@ function board() {
     const x = slides[slide], au = $('audio', x), v = $('video', x), p = e.target.closest('[data-play]');
     if (p) { if (au.paused) { au.play().catch(() => {}); clearTimeout(timer); p.textContent = '⏸'; au.onended = () => show(slide + 1); } else { au.pause(); p.textContent = '▶️ ' + t('listen'); wait(6000); } }
     const s = e.target.closest('[data-snd]');
-    if (s) { if (v.paused) { hello.pause(); v.play().catch(() => {}); clearTimeout(timer); s.textContent = '⏸'; } else { v.pause(); s.textContent = '▶️'; wait(8000); } }
+    if (s) { v.muted = !v.muted; s.textContent = v.muted ? '🔇' : '🔊'; if (v.muted) wait(30000); else { hello.pause(); clearTimeout(timer); } v.play().catch(() => {}); }
   };
   let x0 = null;
   el.onpointerdown = e => { x0 = e.target.closest('button, .dots') ? null : e.clientX; };
@@ -85,7 +86,7 @@ function shell(page) {
 function detail(id) {
   const p = prod(id); if (!p) return `<p>${t('err_gone')}</p>`;
   loadReviews(id);
-  return `<div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${photo(u,p)}</div>`).join('')}</div>
+  return `<div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
   <div class="box"><h2>${esc(L(p,'nameAm','nameEn'))}</h2>${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}
   <p style="white-space:pre-wrap">${esc(L(p,'descAm','descEn'))}</p><div class="row"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
   <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<form id="rform" data-id="${p.id}"><h4>${t('write')}</h4><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text"></textarea><button>${t('submit')}</button></form>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div>`;
@@ -149,9 +150,22 @@ document.addEventListener('click', e => {
   const b = e.target.closest('#welcome'); if (!b) return;
   if (!hello.paused) return hello.pause();
   if (hello.src !== b.dataset.src) hello.src = b.dataset.src;
-  $$('#board audio, #board video').forEach(x => x.pause());
-  $$('#board [data-snd]').forEach(x => x.textContent = '▶️');
+  $$('#board audio').forEach(x => x.pause());
+  $$('video').forEach(x => x.muted = true);
+  $$('.snd').forEach(x => x.textContent = '🔇');
   hello.play().catch(() => toast(t('err_error')));
+});
+// የምርት ቪዲዮ ሲታይ ይጫወታል፤ ሲታለፍ ይቆማል
+const seen = new IntersectionObserver(list => list.forEach(x => {
+  const v = x.target;
+  if (x.intersectionRatio >= .6) v.play().catch(() => {});
+  else { v.pause(); v.muted = true; const b = v.parentElement.querySelector('[data-mute]'); if (b) b.textContent = '🔇'; }
+}), { threshold: [0, .6] });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-mute]'); if (!b) return;
+  const v = b.parentElement.querySelector('video'); v.muted = !v.muted; b.textContent = v.muted ? '🔇' : '🔊';
+  if (!v.muted) hello.pause();
+  v.play().catch(() => {});
 });
 const PHOTO = /\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g;
 // ሱቁ ውስጥ የሌለ እቃ ማዘዣ፤ ወደ ቻት ይላካል
@@ -168,7 +182,7 @@ async function shrink(file) {
 async function loadChat() {
   clearTimeout(chatTimer); if (!$('#msgs')) return;
   const a = await api('/api/chat').catch(() => null), el = $('#msgs'); if (!el) return;
-  if (a && el.dataset.n !== String(a.length)) { el.dataset.n = a.length; el.innerHTML = a.map(m => `<div class="msg ${m.admin?'':'me'}"><b>${t(m.admin?'shop':'you')}</b><br>${esc(m.text).replace(PHOTO, '📷 ' + t('photo')).replace(VOICE, '🎤 ' + t('voice'))}</div>`).join(''); el.lastElementChild?.scrollIntoView({block:'nearest'}); }
+  if (a && el.dataset.n !== String(a.length)) { el.dataset.n = a.length; el.innerHTML = a.map(m => `<div class="msg ${m.admin?'':'me'}"><b>${t(m.admin?'shop':'you')}</b><br>${esc(m.text).replace(PHOTO, '📷 ' + t('photo')).replace(VOICE, '🎤 ' + t('voice')).replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}</div>`).join(''); el.lastElementChild?.scrollIntoView({block:'nearest'}); }
   chatTimer = setTimeout(loadChat, 8000);
 }
 function chatView() {
@@ -207,7 +221,7 @@ function render() {
     wish:()=>`<h2>${t('wish')}</h2>${grid(S.products.filter(p=>wish.includes(p.id)))}`,
     about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${esc(L(s,'aboutAm','aboutEn'))}</p></div>`,
     contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p>${channelButtons()}</div>` };
-  $('#view').innerHTML = (views[page] || home)(); board(); helloLabel();
+  $('#view').innerHTML = (views[page] || home)(); board(); helloLabel(); seen.disconnect(); $$('video[data-auto]').forEach(v => seen.observe(v));
   document.documentElement.lang = lang; shell(page); tabs(); applyTheme(s);
 }
 function tabs() {

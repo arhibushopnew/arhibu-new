@@ -80,6 +80,7 @@ async function asAdmin(run) {
 const admin = p => asAdmin(t => rpc('admin_api', p, t));
 const adminEmail = phone => { const m = String(phone).replace(/[\s-]/g, '').match(/^(?:\+?251|0)?([79]\d{8})$/); return (m ? '0' + m[1] : 'x') + '@arhibu.admin'; };
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/ogg': 'ogg', 'audio/webm': 'weba' };
+const AVOICE = /\[avoice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g;
 const AUDIO = /\.(mp3|m4a|ogg|weba)$/i;
 // የቪዲዮ/ኦዲዮ ርዝመት በሰከንድ (ካልታወቀ 0)
 const seconds = file => new Promise(ok => {
@@ -96,16 +97,71 @@ async function lighten(file) {
   const out = await new Promise(ok => c.toBlob(ok, 'image/webp', .8));
   return out && out.size < file.size ? out : file;
 }
+// በመቶኛ የሚቆጥር ሰሌዳ (1–100)
+function progress(label, pct) {
+  let el = document.getElementById('prog');
+  if (label === null) return el?.remove();
+  if (!el) { el = document.createElement('div'); el.id = 'prog'; el.innerHTML = '<div><b></b><progress max="100"></progress><span></span></div>'; document.body.append(el); }
+  const n = Math.max(1, Math.min(100, Math.round(pct)));
+  el.querySelector('b').textContent = label; el.querySelector('progress').value = n; el.querySelector('span').textContent = n + '%';
+}
+// ትልቅ ቪዲዮን ወደ 10MB አካባቢ ይቀንሳል (የቪዲዮውን ያህል ጊዜ ይወስዳል)
+async function shrinkVideo(file, dur) {
+  const type = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus'].find(x => window.MediaRecorder?.isTypeSupported(x));
+  if (!type || !dur) return file;
+  const v = document.createElement('video'), url = URL.createObjectURL(file);
+  v.src = url; v.playsInline = true; v.preload = 'auto';
+  const ac = new AudioContext();
+  let timer, vis;
+  try {
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(fail('filetype')); });
+    const total = 9.3 * 1024 * 1024 * 8 / dur, bits = Math.min(2500000, Math.max(300000, total - 64000));
+    const k = Math.min(1, (bits < 900000 ? 960 : 1280) / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
+    const x = c.getContext('2d'), out = ac.createMediaStreamDestination();
+    ac.createMediaElementSource(v).connect(out); await ac.resume();
+    x.drawImage(v, 0, 0, c.width, c.height);
+    const rec = new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]), { mimeType: type, videoBitsPerSecond: bits, audioBitsPerSecond: 64000 });
+    const parts = []; rec.ondataavailable = e => parts.push(e.data);
+    const done = new Promise(ok => rec.onstop = ok);
+    timer = setInterval(() => { x.drawImage(v, 0, 0, c.width, c.height); progress('ቪዲዮው እየቀነሰ ነው፤ ስልኩን አይዝጉ', v.currentTime / dur * 100); }, 33);
+    // ገጹ ከተደበቀ ቀረጻው ይቆማል፤ ሲመለሱ ይቀጥላል
+    vis = () => { if (document.hidden) { v.pause(); rec.state === 'recording' && rec.pause(); } else { rec.state === 'paused' && rec.resume(); v.play(); } };
+    document.addEventListener('visibilitychange', vis);
+    v.onended = () => rec.stop();
+    rec.start(1000); await v.play(); await done;
+    const small = new Blob(parts, { type: type.split(';')[0] });
+    return small.size && small.size < file.size ? small : file;
+  } finally { clearInterval(timer); document.removeEventListener('visibilitychange', vis); ac.close(); URL.revokeObjectURL(url); }
+}
+// ፋይል ሲላክ ስንት ፐርሰንት እንደደረሰ ያሳያል
+const send = (path, file, token) => new Promise((ok, no) => {
+  const r = new XMLHttpRequest();
+  r.open('POST', CONFIG.url + path);
+  r.setRequestHeader('apikey', CONFIG.key); r.setRequestHeader('authorization', 'Bearer ' + token);
+  r.setRequestHeader('content-type', file.type); r.setRequestHeader('cache-control', 'max-age=31536000');
+  r.upload.onprogress = e => e.lengthComputable && progress('እየተጫነ ነው', e.loaded / e.total * 100);
+  r.onload = () => r.status < 300 ? ok() : no(Object.assign(fail(r.status === 401 || r.status === 403 ? 'auth' : r.status === 413 ? 'toobig' : 'error'), { status: r.status }));
+  r.onerror = () => no(fail('error'));
+  r.send(file);
+});
 async function upload(file, video) {
   file = await lighten(file);
-  const ext = EXT[file.type];
-  const media = /^(video|audio)/.test(file.type);
-  if (!ext || (!video && media)) throw fail('filetype');
-  if (file.size > 50 * 1024 * 1024) throw fail('toobig');
-  if (media && await seconds(file) > 121) throw fail('toolong');
-  const name = crypto.randomUUID() + '.' + ext;
-  await asAdmin(t => sb('/storage/v1/object/media/' + name, { body: file, raw: true, type: file.type, token: t, cache: 'max-age=31536000' }));
-  return CONFIG.url + '/storage/v1/object/public/media/' + name;
+  const isVideo = file.type.startsWith('video'), media = isVideo || file.type.startsWith('audio');
+  if ((!EXT[file.type] && !isVideo) || (!video && media)) throw fail('filetype');
+  try {
+    const dur = media ? await seconds(file) : 0;
+    if (dur > 121) throw fail('toolong');
+    if (isVideo && file.size > 10 * 1024 * 1024) file = await shrinkVideo(file, dur);
+    const ext = EXT[file.type];
+    if (!ext) throw fail('filetype');
+    if (file.size > 50 * 1024 * 1024) throw fail('toobig');
+    const name = crypto.randomUUID() + '.' + ext;
+    progress('እየተጫነ ነው', 1);
+    await asAdmin(t => send('/storage/v1/object/media/' + name, file, t));
+    progress('እየተጫነ ነው', 100);
+    return CONFIG.url + '/storage/v1/object/public/media/' + name;
+  } finally { progress(null); }
 }
 async function uploadReceipt(file) {
   const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/mp4': 'm4a', 'audio/webm': 'weba', 'audio/ogg': 'ogg' }[file.type];
@@ -162,8 +218,8 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
     const f = Object.fromEntries([...body].filter(([k]) => k !== 'photos'));
     const files = body.getAll('photos').filter(x => x.size), keep = JSON.parse(f.keep || '[]'); delete f.keep;
     if (keep.length + files.length > 8) throw fail('max');
-    const added = []; for (const x of files) added.push(await upload(x));
-    const data = { ...f, hidden: f.hidden === 'true', nameEn: f.nameEn || f.nameAm, descEn: f.descEn || f.descAm, photos: [...keep, ...added] };
+    const added = []; for (const x of files) added.push(await upload(x, x.type.startsWith('video')));
+    const data = { ...f, hidden: f.hidden === 'true', nameEn: f.nameEn || f.nameAm, descEn: f.descEn || f.descAm, photos: [...keep, ...added].sort((a, b) => /\.(mp4|webm)$/i.test(a) - /\.(mp4|webm)$/i.test(b)) }; // ፎቶ መጀመሪያ፣ ቪዲዮ ኋላ
     try { return await change({ act: 'product', id: c || '', data }); } catch (e) { removeFiles(added); throw e; }
   }
   if (b === 'banners' && c) return admin({ ...body, act: 'banner', id: c });

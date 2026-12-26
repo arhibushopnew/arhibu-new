@@ -41,19 +41,19 @@ orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል<
 devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
 chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
   return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
-    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b><button class="light" data-cdel="${d}">🗑</button></div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>')}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
-    <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button></form></div>`; }).join('') || '<p>መልዕክት የለም</p>'; },
+    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b><button class="light" data-cdel="${d}">🗑</button></div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
+    <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button><div class="rec"><button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button></div></form></div>`; }).join('') || '<p>መልዕክት የለም</p>'; },
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
   <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
   <textarea name="descAm" placeholder="መግለጫ">${esc(p.descAm)}</textarea><textarea name="descEn" placeholder="Description">${esc(p.descEn)}</textarea>
   <label>ምድብ<select name="category">${D.categories.map(c=>`<option value="${c.id}" ${c.id===p.category?'selected':''}>${esc(c.am)}</option>`).join('')}</select></label>
   <div class="row"><label class="grow">ዋጋ<input name="price" type="number" min="1" step="0.01" required value="${p.price??''}"></label><label class="grow">ቅናሽ %<input name="discount" type="number" min="0" max="90" value="${p.discount}"></label><label class="grow">ክምችት<input name="stock" type="number" min="0" required value="${p.stock}"></label></div>
-  <div class="row">${p.photos.map(u=>`<label><img class="thumb" src="${esc(u)}"><br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
-  <label>ፎቶዎች (እስከ 8)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+  <div class="row">${p.photos.map(u=>`<label>${/\.(mp4|webm)$/i.test(u) ? `<video class="thumb" src="${esc(u)}#t=0.1" muted preload="metadata"></video>` : `<img class="thumb" src="${esc(u)}">`}<br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
+  <label>ፎቶና ቪዲዮ (እስከ 8፤ ቪዲዮ እስከ 2 ደቂቃ)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,video/*" multiple></label>
   <label><input type="checkbox" id="hid" ${p.hidden?'checked':''}>ደብቅ</label><button class="full">አስቀምጥ</button>${edit?'<button type="button" class="light full" data-edit="">ሰርዝ (ማስተካከሉን)</button>':''}</form>
-  ${D.products.map(p=>`<div class="box row">${p.photos[0]?`<img class="thumb" src="${esc(p.photos[0])}">`:''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
-banners: () => `<form class="box" id="welcome"><h3>🔊 የእንኳን ደህና መጡ / ማስታወቂያ ድምፅ (እስከ 2 ደቂቃ)</h3>${D.settings.welcomeAudio === undefined ? '<p>መጀመሪያ welcome.sql ያስኪዱ</p>' : `${D.settings.welcomeAudio ? `<audio controls src="${esc(D.settings.welcomeAudio)}"></audio><button type="button" class="light" data-nowelcome>🗑 አጥፋ</button>` : ''}<input type="hidden" name="old" value="${esc(D.settings.welcomeAudio)}"><input type="file" name="file" required accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button>`}</form><form class="box" id="banner"><h3>ባነር (16:9፣ እስከ 10) — ${D.banners.length}/10</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button><p>ቪዲዮና ኦዲዮ፦ እስከ 2 ደቂቃ፣ 50MB። ዳታ ለመቆጠብ ከ20MB በታች ቢሆን ይመረጣል።</p></form>
+  ${D.products.map(p=>`<div class="box row">${p.photos[0]?(/\.(mp4|webm)$/i.test(p.photos[0])?`<video class="thumb" src="${esc(p.photos[0])}#t=0.1" muted preload="metadata"></video>`:`<img class="thumb" src="${esc(p.photos[0])}">`):''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
+banners: () => `<form class="box" id="welcome"><h3>🔊 የእንኳን ደህና መጡ / ማስታወቂያ ድምፅ (እስከ 2 ደቂቃ)</h3>${D.settings.welcomeAudio === undefined ? '<p>መጀመሪያ welcome.sql ያስኪዱ</p>' : `${D.settings.welcomeAudio ? `<audio controls src="${esc(D.settings.welcomeAudio)}"></audio><button type="button" class="light" data-nowelcome>🗑 አጥፋ</button>` : ''}<input type="hidden" name="old" value="${esc(D.settings.welcomeAudio)}"><input type="file" name="file" required accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button>`}</form><form class="box" id="banner"><h3>ባነር (16:9፣ እስከ 10) — ${D.banners.length}/10</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button><p>ቪዲዮና ኦዲዮ፦ እስከ 2 ደቂቃ፣ 50MB። ዳታ ለመቆጠብ ከ20MB በታች ቢሆን ይመረጣል።</p></form>
   ${D.banners.map(b=>`<div class="box"><div class="board">${AUDIO.test(b.src)?`<audio src="${esc(b.src)}" controls></audio>`:b.video?`<video src="${esc(b.src)}" controls muted></video>`:`<img src="${esc(b.src)}">`}</div><div class="row"><button data-ban="${b.id}" data-v='{"move":-1}' class="light">↑</button><button data-ban="${b.id}" data-v='{"move":1}' class="light">↓</button><button data-ban="${b.id}" data-v='{"active":${!b.active}}' class="${b.active?'alt':'light'}">${b.active?'በርቷል':'ጠፍቷል'}</button><button class="light" data-del="/banners/${b.id}">🗑</button></div></div>`).join('')}`,
 categories: () => [...D.categories, {id:'',am:'',en:'',icon:''}].map(c=>`<form class="box row cform"><input type="hidden" name="id" value="${c.id}"><input style="width:70px" name="icon" value="${esc(c.icon)}" placeholder="🏷️"><input class="grow" name="am" value="${esc(c.am)}" placeholder="አዲስ ምድብ" required><input class="grow" name="en" value="${esc(c.en)}" placeholder="English" required><button>${c.id?'✓':'＋'}</button>${c.id?`<button type="button" class="light" data-del="/categories/${c.id}">🗑</button><label class="grow">ፎቶ <input type="file" data-cimg="${c.id}" accept="image/jpeg,image/png,image/webp"></label>`:''}</form>`).join(''),
 report: () => {
@@ -126,3 +126,33 @@ document.addEventListener('submit', async e => {
   } catch (err) { toast(ERR[err.message] || 'ስህተት'); if (btn) btn.disabled = false; }
 });
 load();
+
+// የአድሚን የድምፅ መልስ (እስከ 2 ደቂቃ)
+let aRec, aVoice;
+const recIdle = () => '<button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button>';
+document.addEventListener('click', async e => {
+  const box = e.target.closest('.reply .rec'), btn = e.target.closest('button'); if (!box || !btn) return;
+  if (btn.dataset.acancel !== undefined) { aVoice = null; box.innerHTML = recIdle(); return; }
+  if (btn.dataset.asend !== undefined) {
+    btn.disabled = true;
+    try {
+      const url = await upload(aVoice, true);
+      await call('/chat', 'POST', { text: `🎤 [avoice:${url.split('/').pop()}]`, device: box.closest('form').dataset.device });
+      aVoice = null; toast('✓'); await load();
+    } catch (err) { toast(ERR[err.message] || 'ስህተት'); btn.disabled = false; }
+    return;
+  }
+  if (aRec?.state === 'recording') return aRec.stop();
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast('ማይክሮፎን አልተፈቀደም'); }
+  const type = ['audio/mp4', 'audio/webm', 'audio/ogg'].find(x => MediaRecorder.isTypeSupported(x)), parts = [];
+  const r = aRec = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 32000 });
+  let s = 0; const label = () => btn.textContent = `⏹ አቁም ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} / 2:00`;
+  const tick = setInterval(() => { s++; label(); if (s >= 120 || !box.isConnected) r.stop(); }, 1000); label();
+  r.ondataavailable = x => parts.push(x.data);
+  r.onstop = () => {
+    clearInterval(tick); stream.getTracks().forEach(x => x.stop()); if (!box.isConnected) return;
+    aVoice = new Blob(parts, { type });
+    box.innerHTML = `<audio controls src="${URL.createObjectURL(aVoice)}"></audio><button type="button" data-asend>ላክ</button><button type="button" class="light" data-acancel>🗑</button>`;
+  };
+  r.start();
+});
