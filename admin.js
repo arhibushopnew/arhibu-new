@@ -89,7 +89,9 @@ document.addEventListener('click', async e => {
     if (d.live) {
       const r = await asAdmin(t => rpc('live_link', { id: d.live }, t));
       if (r.error) throw new Error(r.error);
-      const url = new URL('driver.html#' + r.token, location.href).href;
+      // የቴሌግራም ቦት ካለ አድራሹ በእሱ Live Location ያጋራል
+      if (r.bot === null) return toast('ከ5 ሰከንድ በኋላ እንደገና ይንኩ');
+      const url = r.bot ? `https://t.me/${r.bot}?start=${r.token}` : new URL('driver.html#' + r.token, location.href).href;
       if (navigator.share) { try { await navigator.share({ title: 'ARHIBU አድራሽ', url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
       try { await navigator.clipboard.writeText(url); toast('ተቀድቷል፤ ለአድራሹ ይላኩ'); } catch { prompt('ለአድራሹ ይላኩ', url); }
       return;
