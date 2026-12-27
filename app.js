@@ -24,7 +24,7 @@ const catTile = c => `<a class="tile ${cat===c.id?'on':''}" href="#/" data-cat="
 const filtered = () => S.products.filter(p => (!cat || p.category===cat) && (p.nameAm+' '+p.nameEn+' '+p.descAm+' '+p.descEn).toLowerCase().includes(q.toLowerCase()));
 const head = (title, link) => `<div class="head"><h2>★ ${title}</h2>${link?`<a href="#/all">${t('viewall')} →</a>`:''}</div>`;
 function home() {
-  return `${S.settings.welcomeAudio ? `<button class="light full" id="welcome" data-src="${esc(S.settings.welcomeAudio)}">▶️ ${t('welcome')}</button>` : ''}<div id="board"></div>
+  return `${S.settings.welcomeAudio ? `<button class="light full" id="welcome" data-src="${esc(S.settings.welcomeAudio)}">▶️ ${t('welcome')}</button>` : ''}<div id="top10"></div><div id="board"></div>
   <div class="tiles">${S.categories.slice(0,6).map(catTile).join('')}<a class="tile" href="#/cats"><div class="pic">${svg('more')}</div><span>${t('more')}</span></a></div>
   <div id="results">${head(q || cat ? (L(S.categories.find(c=>c.id===cat)||{},'am','en') || t('all')) : t('featured'), true)}<div id="list">${grid(q || cat ? filtered() : S.products.slice(-10).reverse())}</div></div>
   <a class="delivery" href="#/track"><img src="delivery.jpg" alt="Fast & Reliable Global Delivery" loading="lazy"></a>
@@ -33,15 +33,37 @@ function home() {
   <div class="strip">${[['🚚','s1'],['🛡️','s2'],['🎧','s3']].map(([i,k])=>`<div><i>${i}</i><p><b>${t(k)}</b><br>${t(k+'d')}</p></div>`).join('')}</div>`;
 }
 const FX = ['slide', 'zoom', 'fade', 'flip', 'wipe', 'circle'];
-// አድሚን የጫናቸው ይቀድማሉ፤ እስከ 10 የቀረውን ቦታ ዝግጁ ፎቶዎች ይሞላሉ
+// ከላይ ያለው የ10 ፎቶ ማሳያ (ከቪዲዮ/ማስታወቂያ ቦታው የተለየ ነው)
 const SLIDES = ['all','all','all','all','deals','all','all','request','https://t.me/ARHIBUSHOP1','all']
   .map((l, i) => ({ src: `slide-${String(i + 1).padStart(2, '0')}.jpg`, link: l.startsWith('http') ? l : '#/' + l }));
+let topAt = 0, topTimer;
+function top10() {
+  const el = $('#top10'); clearTimeout(topTimer); if (!el) return;
+  el.innerHTML = SLIDES.map(x => `<a href="${x.link}" draggable="false"${x.link.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><img data-src="${x.src}" alt="ARHIBU Market" draggable="false"></a>`).join('')
+    + `<div class="dots">${SLIDES.map((_, i) => `<i data-to="${i}"></i>`).join('')}</div>`;
+  const n = SLIDES.length, links = $$('a', el);
+  const show = to => {
+    if (!el.isConnected) return;
+    topAt = (to + n) % n;
+    // ፎቶው የሚወርደው ተራው ሲደርስ ብቻ ነው (ዳታ ለመቆጠብ)
+    for (const k of [topAt, (topAt + 1) % n]) { const im = $('img[data-src]', links[k]); if (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); } }
+    links.forEach((a, i) => a.classList.toggle('on', i === topAt));
+    $$('.dots i', el).forEach((d, i) => d.classList.toggle('on', i === topAt));
+    clearTimeout(topTimer); topTimer = setTimeout(() => show(topAt + 1), 4500);
+  };
+  let x0 = null, dragged = false;
+  el.onpointerdown = e => { x0 = e.clientX; dragged = false; };
+  el.onpointerup = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; dragged = Math.abs(dx) > 10; if (Math.abs(dx) > 30) show(topAt + (dx < 0 ? 1 : -1)); };
+  el.onclick = e => { const d = e.target.closest('[data-to]'); if (d) show(Number(d.dataset.to)); else if (dragged) e.preventDefault(); };
+  show(topAt);
+}
 function board() {
   const el = $('#board'); clearTimeout(timer); if (!el) return;
-  const b = [...S.banners, ...SLIDES].slice(0, 10);
+  const b = S.banners;
+  if (!b.length) { el.remove(); return; }
   el.className = 'board slider';
   el.innerHTML = b.map(x => `<div class="slide">${AUDIO.test(x.src) ? `<div class="aud"><img src="${esc(S.settings.logo || 'logo.png')}" alt="" draggable="false"><button data-play>▶️ ${t('listen')}</button><audio src="${esc(x.src)}" preload="none"></audio></div>`
-    : x.video ? `<video src="${esc(x.src)}" muted loop playsinline preload="metadata"></video><button class="snd" data-snd aria-label="sound">🔇</button>` : x.link ? `<a href="${x.link}" draggable="false"${x.link.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><img data-src="${x.src}" alt="ARHIBU Market" draggable="false"></a>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
+    : x.video ? `<video src="${esc(x.src)}" muted loop playsinline preload="metadata"></video><button class="snd" data-snd aria-label="sound">🔇</button>` : `<img src="${esc(x.src)}" alt="" draggable="false">`}</div>`).join('')
     + (b.length > 1 ? `<button class="nav prev" data-go="-1" aria-label="previous">‹</button><button class="nav next" data-go="1" aria-label="next">›</button><div class="dots">${b.map((_,i)=>`<i data-to="${i}"></i>`).join('')}</div>` : '');
   const n = b.length, slides = $$('.slide', el);
   const show = (to, dir = 1) => {
@@ -52,8 +74,6 @@ function board() {
       const v = $('video', x), au = $('audio', x);
       if (au && i !== slide) au.pause();
       if (v) { v.muted = true; $('[data-snd]', x).textContent = '🔇'; if (i !== slide) v.pause(); else { v.currentTime = 0; v.play().catch(() => {}); } } });
-    // ፎቶው የሚወርደው ተራው ሲደርስ ብቻ ነው (ዳታ ለመቆጠብ)
-    for (const k of [slide, (slide + 1) % n]) { const im = $('img[data-src]', slides[k]); if (im) { im.src = im.dataset.src; im.removeAttribute('data-src'); } }
     $$('.dots i', el).forEach((d, i) => d.classList.toggle('on', i === slide));
     wait(AUDIO.test(b[slide].src) ? 6000 : b[slide].video ? 30000 : 4500);
   };
@@ -67,9 +87,8 @@ function board() {
   };
   let x0 = null;
   el.onpointerdown = e => { x0 = e.target.closest('button, .dots') ? null : e.clientX; };
-  let dragged = false;
-  el.onpointerup = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; dragged = Math.abs(dx) > 10; if (n > 1 && Math.abs(dx) > 30) { const d = dx < 0 ? 1 : -1; show(slide + d, d); } };
-  el.onclick = e => { if (dragged && e.target.closest('a')) e.preventDefault(); sound(e); const g = e.target.closest('[data-go]'), d = e.target.closest('[data-to]');
+  el.onpointerup = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (n > 1 && Math.abs(dx) > 30) { const d = dx < 0 ? 1 : -1; show(slide + d, d); } };
+  el.onclick = e => { sound(e); const g = e.target.closest('[data-go]'), d = e.target.closest('[data-to]');
     if (g) show(slide + Number(g.dataset.go), Number(g.dataset.go)); else if (d) show(Number(d.dataset.to), Number(d.dataset.to) > slide ? 1 : -1); };
   show(slide);
 }
@@ -229,7 +248,7 @@ function render() {
     wish:()=>`<h2>${t('wish')}</h2>${grid(S.products.filter(p=>wish.includes(p.id)))}`,
     about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${esc(L(s,'aboutAm','aboutEn'))}</p></div>`,
     contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p>${channelButtons()}</div>` };
-  $('#view').innerHTML = (views[page] || home)(); board(); helloLabel(); seen.disconnect(); $$('video[data-auto]').forEach(v => seen.observe(v));
+  $('#view').innerHTML = (views[page] || home)(); top10(); board(); helloLabel(); seen.disconnect(); $$('video[data-auto]').forEach(v => seen.observe(v));
   document.documentElement.lang = lang; shell(page); tabs(); applyTheme(s);
 }
 const ICON = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
