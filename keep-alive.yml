@@ -1,0 +1,16 @@
+name: keep-alive
+on:
+  schedule:
+    - cron: '0 6 * * *'   # በየቀኑ 06:00 UTC = በኢትዮጵያ ጠዋት 3:00 (9:00 AM)
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Supabase ን ጥራ
+        run: |
+          curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' \
+            -X POST 'https://toficsstgbbxbvoqlrdh.supabase.co/rest/v1/rpc/shop_data' \
+            -H 'apikey: sb_publishable_Iro_n-UE_3wEF3C_LC4VfA_POd_djnG' \
+            -H 'Content-Type: application/json' \
+            -d '{}'
