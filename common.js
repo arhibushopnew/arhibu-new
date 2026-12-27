@@ -32,9 +32,9 @@ function applyTheme(s) {
   if (photo) return;
   // negative delays: the screen is already full at the start and the loop never pauses
   const fx = document.createElement('div'); fx.id = 'fx'; fx.setAttribute('aria-hidden', 'true'); fx.className = th[3] ? 'rise' : '';
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 8; i++) {
     const e = document.createElement('span'), dur = 9 + Math.random() * 9; e.textContent = th[2][i % th[2].length];
-    Object.assign(e.style, { left: (i * 4.5 + Math.random() * 4) + '%', fontSize: (14 + Math.random() * 16) + 'px', animationDuration: dur + 's', animationDelay: -Math.random() * dur + 's' });
+    Object.assign(e.style, { left: (i * 12 + Math.random() * 8) + '%', fontSize: (13 + Math.random() * 9) + 'px', animationDuration: dur + 's', animationDelay: -Math.random() * dur + 's' });
     fx.append(e);
   }
   document.body.append(fx);
