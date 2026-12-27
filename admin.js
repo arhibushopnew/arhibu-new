@@ -37,7 +37,7 @@ orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል<
   ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut" style="white-space:pre-line">${esc(o.note).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</i>
   <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
   ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
-  ${['delivered','cancelled'].includes(o.status)?'':`<br><button class="light full" data-live="${o.id}">🛵 የአድራሽ ሊንክ</button>`}
+  ${['delivered','cancelled'].includes(o.status)?'':`<br><button class="light full" data-live="${o.id}">🛵 የአድራሽ ሊንክ</button><button class="light full" data-where="${o.id}">📍 አድራሹ የት ነው?</button>`}
   <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>'),
 devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
 chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
@@ -86,6 +86,13 @@ document.addEventListener('click', async e => {
   try {
     if (b.classList.contains('eye')) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; return; }
     if (b.id === 'out') { token = null; try { sessionStorage.removeItem('adm'); sessionStorage.removeItem('admref'); } catch {} return draw(); }
+    if (d.where) {
+      const o = D.orders.find(x => x.id === d.where), r = await rpc('live_track', { code: o.code, phone: o.phone });
+      if (typeof r.lat !== 'number') return toast('አድራሹ ገና ሎኬሽን አላጋራም');
+      const a = document.createElement('a'); a.className = 'btn full'; a.target = '_blank'; a.rel = 'noopener';
+      a.href = `https://maps.google.com/?q=${r.lat},${r.lng}`; a.textContent = `🗺 ካርታ ክፈት (${r.ago < 90 ? 'አሁን' : Math.round(r.ago / 60) + ' ደቂቃ በፊት'})`;
+      b.replaceWith(a); return;
+    }
     if (d.live) {
       const r = await asAdmin(t => rpc('live_link', { id: d.live }, t));
       if (r.error) throw new Error(r.error);
