@@ -53,7 +53,7 @@ products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:
   <div class="row">${p.photos.map(u=>`<label>${/\.(mp4|webm)$/i.test(u) ? `<video class="thumb" src="${esc(u)}#t=0.1" muted preload="metadata"></video>` : `<img class="thumb" src="${esc(u)}">`}<br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
   <label>ፎቶና ቪዲዮ (እስከ 8፤ ቪዲዮ እስከ 2 ደቂቃ)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,video/*" multiple></label>
   <label><input type="checkbox" id="hid" ${p.hidden?'checked':''}>ደብቅ</label><button class="full">አስቀምጥ</button>${edit?'<button type="button" class="light full" data-edit="">ሰርዝ (ማስተካከሉን)</button>':''}</form>
-  ${D.products.map(p=>`<div class="box row">${p.photos[0]?(/\.(mp4|webm)$/i.test(p.photos[0])?`<video class="thumb" src="${esc(p.photos[0])}#t=0.1" muted preload="metadata"></video>`:`<img class="thumb" src="${esc(p.photos[0])}">`):''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
+  ${D.products.map(p=>`<div class="box row">${p.photos[0]?(/\.(mp4|webm)$/i.test(p.photos[0])?`<video class="thumb" src="${esc(p.photos[0])}#t=0.1" muted preload="metadata"></video>`:`<img class="thumb" src="${esc(p.photos[0])}">`):''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="light" data-post="${p.id}" title="ወደ ቻናል ላክ">📢</button><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
 banners: () => `<form class="box" id="welcome"><h3>🔊 የእንኳን ደህና መጡ / ማስታወቂያ ድምፅ (እስከ 2 ደቂቃ)</h3>${D.settings.welcomeAudio === undefined ? '<p>መጀመሪያ welcome.sql ያስኪዱ</p>' : `${D.settings.welcomeAudio ? `<audio controls src="${esc(D.settings.welcomeAudio)}"></audio><button type="button" class="light" data-nowelcome>🗑 አጥፋ</button>` : ''}<input type="hidden" name="old" value="${esc(D.settings.welcomeAudio)}"><input type="file" name="file" required accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button>`}</form><form class="box" id="banner"><h3>ባነር (16:9፣ እስከ 10) — ${D.banners.length}/10</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button><p>ቪዲዮና ኦዲዮ፦ እስከ 2 ደቂቃ፣ 50MB። ዳታ ለመቆጠብ ከ20MB በታች ቢሆን ይመረጣል።</p></form>
   ${D.banners.map(b=>`<div class="box"><div class="board">${AUDIO.test(b.src)?`<audio src="${esc(b.src)}" controls></audio>`:b.video?`<video src="${esc(b.src)}" controls muted></video>`:`<img src="${esc(b.src)}">`}</div><div class="row"><button data-ban="${b.id}" data-v='{"move":-1}' class="light">↑</button><button data-ban="${b.id}" data-v='{"move":1}' class="light">↓</button><button data-ban="${b.id}" data-v='{"active":${!b.active}}' class="${b.active?'alt':'light'}">${b.active?'በርቷል':'ጠፍቷል'}</button><button class="light" data-del="/banners/${b.id}">🗑</button></div></div>`).join('')}`,
 categories: () => [...D.categories, {id:'',am:'',en:'',icon:''}].map(c=>`<form class="box row cform"><input type="hidden" name="id" value="${c.id}"><input style="width:70px" name="icon" value="${esc(c.icon)}" placeholder="🏷️"><input class="grow" name="am" value="${esc(c.am)}" placeholder="አዲስ ምድብ" required><input class="grow" name="en" value="${esc(c.en)}" placeholder="English" required><button>${c.id?'✓':'＋'}</button>${c.id?`<button type="button" class="light" data-del="/categories/${c.id}">🗑</button><label class="grow">ፎቶ <input type="file" data-cimg="${c.id}" accept="image/jpeg,image/png,image/webp"></label>`:''}</form>`).join(''),
@@ -86,6 +86,7 @@ document.addEventListener('click', async e => {
   try {
     if (b.classList.contains('eye')) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; return; }
     if (b.id === 'out') { token = null; try { sessionStorage.removeItem('adm'); sessionStorage.removeItem('admref'); } catch {} return draw(); }
+    if (d.post) return channelCard(D.products.find(x => x.id === d.post));
     if (d.where) {
       const o = D.orders.find(x => x.id === d.where), r = await rpc('live_track', { code: o.code, phone: o.phone });
       if (typeof r.lat !== 'number') return toast('አድራሹ ገና ሎኬሽን አላጋራም');
@@ -174,3 +175,70 @@ document.addEventListener('click', async e => {
   };
   r.start();
 });
+
+// ===== ወደ ቴሌግራም ቻናል የሚላክ የምርት ካርድ =====
+const CARD_STYLES = [
+  { name: 'ሰማያዊ', bg: ['#031c55', '#0757d8'], ink: '#ffffff', accent: '#ffc928' },
+  { name: 'ቀይ', bg: ['#4a0410', '#c8102e'], ink: '#ffffff', accent: '#ffd34d' },
+  { name: 'ነጭ', bg: ['#ffffff', '#e6efff'], ink: '#062a78', accent: '#ff7a00' }];
+const bitmap = async u => createImageBitmap(await (await fetch(u)).blob());
+function drawCard(cv, p, st, photo, logo) {
+  const g = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1350;
+  const font = (px, w = 800) => { g.font = `${w} ${px}px system-ui, "Noto Sans Ethiopic", sans-serif`; };
+  const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, st.bg[0]); bg.addColorStop(1, st.bg[1]);
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff14'; for (const [x, y, r] of [[1010, 140, 260], [60, 1180, 300]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const gold = g.createLinearGradient(0, 0, W, H);
+  ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420'].forEach((c, i) => gold.addColorStop(i / 6, c));
+  g.strokeStyle = gold; g.lineWidth = 16; box(20, 20, W - 40, H - 40, 34); g.stroke(); g.lineWidth = 3; box(42, 42, W - 84, H - 84, 24); g.stroke();
+  g.save(); g.beginPath(); g.arc(140, 140, 70, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); g.drawImage(logo, 70, 70, 140, 140); g.restore();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = st.ink; font(58, 900); g.fillText('ARHIBU', 235, 138); g.fillStyle = st.accent; g.fillText('Market', 235, 196);
+  g.fillStyle = '#fff'; g.shadowColor = '#0006'; g.shadowBlur = 40; g.shadowOffsetY = 18; box(75, 240, 930, 750, 40); g.fill(); g.shadowColor = 'transparent';
+  const k = Math.min(880 / photo.width, 700 / photo.height), w = photo.width * k, h = photo.height * k;
+  g.drawImage(photo, 540 - w / 2, 615 - h / 2, w, h);
+  if (p.discount) { g.fillStyle = '#e5231b'; g.beginPath(); g.arc(930, 270, 100, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; font(64, 900); g.fillText(`-${p.discount}%`, 930, 292); }
+  g.textAlign = 'center'; g.fillStyle = st.ink;
+  let size = 62; font(size, 900); while (g.measureText(p.nameAm).width > 930 && size > 30) font(size -= 2, 900);
+  g.fillText(p.nameAm, 540, 1070, 930);
+  g.fillStyle = st.accent; font(96, 900); g.fillText(`${money(p.final)} ብር`, 540, 1175);
+  if (p.discount) { const t = `${money(p.price)} ብር`; g.fillStyle = st.ink; g.globalAlpha = .7; font(38, 600); g.fillText(t, 900, 1170); const m = g.measureText(t).width; g.fillRect(900 - m / 2, 1156, m, 4); g.globalAlpha = 1; }
+  g.fillStyle = st.accent; box(290, 1205, 500, 84, 42); g.fill(); g.fillStyle = '#062a78'; font(42, 900); g.fillText('🛒 አሁን ይዘዙ', 540, 1262);
+}
+async function channelCard(p) {
+  const src = p.photos.find(u => !/\.(mp4|webm)$/i.test(u));
+  if (!src) return toast('ይህ ምርት ፎቶ የለውም');
+  const url = new URL(`./#/p/${p.id}`, location.href).href;
+  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.slice(0, 600)}` : ''}\n\n👉 ${url}`;
+  const el = document.createElement('div'); el.className = 'cardmodal';
+  el.innerHTML = `<div class="box"><canvas></canvas><div class="row">${CARD_STYLES.map((s, i) => `<button type="button" class="${i ? 'light' : 'alt'} grow" data-st="${i}">${s.name}</button>`).join('')}</div>
+    <textarea rows="5">${esc(caption)}</textarea><button type="button" class="full" data-send>📢 ወደ ቻናል ላክ</button><button type="button" class="light full" data-close>ተው</button></div>`;
+  document.body.append(el);
+  const cv = el.querySelector('canvas'), send = el.querySelector('[data-send]');
+  send.disabled = true;
+  let photo, logo;
+  try { [photo, logo] = await Promise.all([bitmap(src), bitmap('logo.png')]); } catch { el.remove(); return toast('ፎቶውን ማንበብ አልተቻለም'); }
+  drawCard(cv, p, CARD_STYLES[0], photo, logo); send.disabled = false;
+  el.onclick = async e => {
+    e.stopPropagation();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.close !== undefined) return el.remove();
+    if (b.dataset.st !== undefined) { el.querySelectorAll('[data-st]').forEach(x => { x.className = `${x === b ? 'alt' : 'light'} grow`; }); return drawCard(cv, p, CARD_STYLES[b.dataset.st], photo, logo); }
+    send.disabled = true; send.textContent = '⏳ በመላክ ላይ…';
+    let image;
+    try {
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+      image = await upload(new File([blob], 'card.jpg', { type: 'image/jpeg' }));
+      const r = await asAdmin(t => rpc('post_channel', { url: image, caption: el.querySelector('textarea').value, link: url }, t));
+      let res = {};
+      for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
+      if (!res.status) { el.remove(); return toast('ተልኳል፤ ቻናሉን ይመልከቱ'); }
+      removeFiles([image]);
+      if (!res.ok) throw new Error(res.detail || 'error');
+      el.remove(); toast('✅ ቻናል ላይ ተለጥፏል');
+    } catch (x) {
+      send.disabled = false; send.textContent = '📢 ወደ ቻናል ላክ';
+      alert(/not found|not a member|rights|admin|Forbidden/i.test(x.message) ? 'ቦቱን የቻናሉ አድሚን ያድርጉ (Post Messages ፈቃድ)።' : 'አልተላከም፦ ' + x.message);
+    }
+  };
+}
