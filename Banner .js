@@ -1,0 +1,454 @@
+let token, D, tab = 'orders', edit = null;
+token = ss.get('adm');
+const ST = {pending:'በመጠባበቅ',confirmed:'ተረጋግጧል',shipped:'ተልኳል',delivered:'ደርሷል',cancelled:'ተሰርዟል'};
+const PY = {unpaid:'አልተከፈለም',deposit_paid:'ቀብድ ተከፍሏል',paid:'ተከፍሏል',refunded:'ተመላሽ'};
+const METHOD = {cod:'ሲደርስ',telebirr:'ቴሌብር',bank:'ባንክ'};
+const ERR = {filetype:'ይህ የፋይል ዓይነት አይሰራም (MP4, WebM, MP3, M4A, ፎቶ)',toobig:'ፋይሉ ከ50MB በላይ ነው፤ ያሳንሱት',toolong:'ከ2 ደቂቃ በላይ ነው',wrong:'ስልክ ወይም የይለፍ ቃል ተሳስቷል',stock:'በቂ ክምችት የለም',used:'ምድቡ ምርት አለው',max:'ከፍተኛው ቁጥር ደርሷል',filetype:'የፋይሉ ዓይነት አይፈቀድም (JPG, PNG, WEBP፣ ለባነር MP4/WEBM)',toobig:'ፋይሉ ከ25MB በላይ ነው',invalid:'መረጃውን ይፈትሹ',too_many:'ብዙ ሙከራ፤ ቆይተው ይሞክሩ'};
+const opts = (o, v) => Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('');
+const call = (u, method, body) => api('/api/admin'+u, {method, body, token});
+let watch;
+const deviceName = () => { const u = navigator.userAgent; return (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'ሌላ') + ' · ' + (/SamsungBrowser/.test(u) ? 'Samsung' : /Edg/.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'ማሰሻ'); };
+const device = (act, id) => api('/api/admin/device', { method: 'POST', body: { act, id, device: deviceId(), name: deviceName() }, token });
+// a removed device is thrown out within seconds, even if it just sits there
+async function check() {
+  if (!token) return;
+  try { const me = await device('register'); if (me.status !== 'approved') return waiting(me.status); } catch (e) { if (e.status === 401) { token = null; return draw(); } }
+  watch = setTimeout(check, 15000);
+}
+function waiting(status) {
+  clearTimeout(watch); D = null; $('#out').hidden = false; $$('.viewer').forEach(x => x.remove());
+  $('#view').innerHTML = `<div class="box"><h2>${status === 'blocked' ? '⛔ ይህ መሣሪያ ታግዷል' : '⏳ ፈቃድ በመጠባበቅ ላይ'}</h2><p>ዋናው አድሚን በ “መሣሪያዎች” ውስጥ ሲፈቅድ ይከፈታል።</p></div>`;
+  if (status !== 'blocked') watch = setTimeout(load, 6000);
+}
+async function load() {
+  clearTimeout(watch);
+  if (!token) return draw();
+  try {
+    const me = await device('register');
+    if (me.status !== 'approved') return waiting(me.status);
+    D = await call('/all'); D.owner = me.owner;
+    if (me.owner) D.devices = (await device('list')).devices; else if (tab === 'devices') tab = 'orders';
+    draw(); watch = setTimeout(check, 15000);
+  } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
+}
+const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
+const V = {
+orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span><button class="light" data-odel="${o.id}">🗑</button></div>
+  ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut" style="white-space:pre-line">${esc(o.note).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</i>
+  <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
+  ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
+  ${['delivered','cancelled'].includes(o.status)?'':`<br><button class="light full" data-live="${o.id}">🛵 የአድራሽ ሊንክ</button><button class="light full" data-where="${o.id}">📍 አድራሹ የት ነው?</button>`}
+  <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>'),
+devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
+chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
+  return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
+    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b><button class="light" data-cdel="${d}">🗑</button></div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
+    <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button><div class="rec"><button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button></div></form></div>`; }).join('') || '<p>መልዕክት የለም</p>'; },
+products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
+  return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
+  <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
+  <textarea name="descAm" placeholder="መግለጫ">${esc(p.descAm)}</textarea><textarea name="descEn" placeholder="Description">${esc(p.descEn)}</textarea>
+  <label>ምድብ<select name="category">${D.categories.map(c=>`<option value="${c.id}" ${c.id===p.category?'selected':''}>${esc(c.am)}</option>`).join('')}</select></label>
+  <div class="row"><label class="grow">ዋጋ<input name="price" type="number" min="1" step="0.01" required value="${p.price??''}"></label><label class="grow">ቅናሽ %<input name="discount" type="number" min="0" max="90" value="${p.discount}"></label><label class="grow">ክምችት<input name="stock" type="number" min="0" required value="${p.stock}"></label></div>
+  <div class="row">${p.photos.map(u=>`<label>${/\.(mp4|webm)$/i.test(u) ? `<video class="thumb" src="${esc(u)}#t=0.1" muted preload="metadata"></video>` : `<img class="thumb" src="${esc(u)}">`}<br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
+  <label>ፎቶና ቪዲዮ (እስከ 8፤ ቪዲዮ እስከ 2 ደቂቃ)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,video/*" multiple></label>
+  <label><input type="checkbox" id="hid" ${p.hidden?'checked':''}>ደብቅ</label><button class="full">አስቀምጥ</button>${edit?'<button type="button" class="light full" data-edit="">ሰርዝ (ማስተካከሉን)</button>':''}</form>
+  ${D.products.map(p=>`<div class="box row">${p.photos[0]?(/\.(mp4|webm)$/i.test(p.photos[0])?`<video class="thumb" src="${esc(p.photos[0])}#t=0.1" muted preload="metadata"></video>`:`<img class="thumb" src="${esc(p.photos[0])}">`):''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="light" data-post="${p.id}" title="ወደ ቻናል ላክ">📢</button><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
+banners: () => `<form class="box" id="welcome"><h3>🔊 የእንኳን ደህና መጡ / ማስታወቂያ ድምፅ (እስከ 2 ደቂቃ)</h3>${D.settings.welcomeAudio === undefined ? '<p>መጀመሪያ welcome.sql ያስኪዱ</p>' : `${D.settings.welcomeAudio ? `<audio controls src="${esc(D.settings.welcomeAudio)}"></audio><button type="button" class="light" data-nowelcome>🗑 አጥፋ</button>` : ''}<input type="hidden" name="old" value="${esc(D.settings.welcomeAudio)}"><input type="file" name="file" required accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button>`}</form><form class="box" id="banner"><h3>ባነር (16:9፣ እስከ 10) — ${D.banners.length}/10</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button><p>ቪዲዮና ኦዲዮ፦ እስከ 2 ደቂቃ፣ 50MB። ዳታ ለመቆጠብ ከ20MB በታች ቢሆን ይመረጣል።</p></form>
+  ${D.banners.map(b=>`<div class="box"><div class="board">${AUDIO.test(b.src)?`<audio src="${esc(b.src)}" controls></audio>`:b.video?`<video src="${esc(b.src)}" controls muted></video>`:`<img src="${esc(b.src)}">`}</div><div class="row"><button data-ban="${b.id}" data-v='{"move":-1}' class="light">↑</button><button data-ban="${b.id}" data-v='{"move":1}' class="light">↓</button><button data-ban="${b.id}" data-v='{"active":${!b.active}}' class="${b.active?'alt':'light'}">${b.active?'በርቷል':'ጠፍቷል'}</button><button class="light" data-del="/banners/${b.id}">🗑</button></div></div>`).join('')}`,
+categories: () => [...D.categories, {id:'',am:'',en:'',icon:''}].map(c=>`<form class="box row cform"><input type="hidden" name="id" value="${c.id}"><input style="width:70px" name="icon" value="${esc(c.icon)}" placeholder="🏷️"><input class="grow" name="am" value="${esc(c.am)}" placeholder="አዲስ ምድብ" required><input class="grow" name="en" value="${esc(c.en)}" placeholder="English" required><button>${c.id?'✓':'＋'}</button>${c.id?`<button type="button" class="light" data-del="/categories/${c.id}">🗑</button><label class="grow">ፎቶ <input type="file" data-cimg="${c.id}" accept="image/jpeg,image/png,image/webp"></label>`:''}</form>`).join(''),
+report: () => {
+  const sold = D.orders.filter(o=>o.status!=='cancelled' && (o.payment==='paid'||o.status==='delivered') && o.payment!=='refunded');
+  const sum = a => a.reduce((s,o)=>s+o.total,0), since = d => sold.filter(o=>o.at > Date.now()-d*864e5);
+  const top = {}; sold.forEach(o=>o.items.forEach(i=>{ const x = top[i.nameAm] ||= [0,0]; x[0]+=i.qty; x[1]+=i.qty*i.price; }));
+  return `<div class="box"><p class="mut">የደረሱ ወይም ሙሉ የተከፈሉ ትዕዛዞች</p>${[['24 ሰዓት',since(1)],['7 ቀን',since(7)],['30 ቀን',since(30)],['ሁሉም',sold]].map(([l,a])=>`<p>${l}: <b>${money(sum(a))} ብር</b> (${a.length} ትዕዛዝ)</p>`).join('')}</div>
+  <div class="box scroll"><table><tr><th>ምርት</th><th>ብዛት</th><th>ብር</th></tr>${Object.entries(top).sort((a,b)=>b[1][0]-a[1][0]).map(([n,[q,v]])=>`<tr><td>${esc(n)}</td><td>${q}</td><td>${money(v)}</td></tr>`).join('')}</table></div>`; },
+customers: () => `<div class="box scroll"><table><tr><th>ስም</th><th>ስልክ</th><th>ትዕዛዝ</th><th></th></tr>${D.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${c.orders}</td><td><button class="light" data-pin="${c.id}">አዲስ PIN</button></td></tr>`).join('')}</table></div>`,
+reviews: () => D.reviews.map(r=>`<div class="box row"><div class="grow"><span class="stars">${'★'.repeat(r.stars)}</span> <b>${esc(r.name)}</b> — ${esc(D.products.find(p=>p.id===r.productId)?.nameAm)}<br>${esc(r.text)}</div><button class="light" data-del="/reviews/${r.id}">🗑</button></div>`).join('') || '<p>ግምገማ የለም</p>',
+subscribers: () => `<div class="box">${D.subscribers.map(esc).join('<br>') || 'የለም'}</div>`,
+share: () => `<div class="box"><img class="qr" src="${qrData()}"><a class="btn full" href="${qrData()}" download="arhibu-qr.png">QR እንደ ምስል አስቀምጥ</a><button class="alt full" data-link>ሊንክ ቅዳ</button></div>`,
+settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<textarea name="${k}">${esc(s[k])}</textarea>`:`<input name="${k}" value="${esc(s[k])}">`}</label>`;
+  return `<form class="box" id="theme"><h3>🎄 የበዓል ገጽታ</h3><select name="theme"><option value="">ተራ (ምንም)</option>${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${k===s.theme?'selected':''}>${v[0]}</option>`).join('')}</select><button>ቀይር</button></form>
+  <form class="box" id="background"><h3>የጀርባ ፎቶ (አማራጭ)</h3><input type="hidden" name="old" value="${esc(s.bgImage)}"><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button>${s.bgImage?' <button type="button" class="light" data-nobg>ፎቶውን አንሳ</button>':''}</form>
+  <form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
+  <h3>ማድረሻ</h3>${s.deliveryAreas === undefined ? '<p>መጀመሪያ location.sql ያስኪዱ</p>' : f('deliveryAreas','አካባቢና ክፍያ፤ በአንድ መስመር አንድ (ምሳሌ፦ ቦሌ=150)',1)}<h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
+  <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
+  <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
+};
+V.sell = () => { loadSells(); return '<div id="sells"><p>በመጫን ላይ…</p></div>'; };
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+function draw() {
+  $('#out').hidden = !token;
+  $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
+    : `<div class="atabs">${Object.entries(TABS).filter(([k])=>k!=='devices'||D.owner).map(([k,l])=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${l}</button>`).join('')}</div>${V[tab]()}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  try {
+    if (b.classList.contains('eye')) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; return; }
+    if (b.id === 'out') { token = null; try { sessionStorage.removeItem('adm'); sessionStorage.removeItem('admref'); } catch {} return draw(); }
+    if (d.post) return channelCard(D.products.find(x => x.id === d.post));
+    if (d.where) {
+      const o = D.orders.find(x => x.id === d.where), r = await rpc('live_track', { code: o.code, phone: o.phone });
+      if (typeof r.lat !== 'number') return toast('አድራሹ ገና ሎኬሽን አላጋራም');
+      const a = document.createElement('a'); a.className = 'btn full'; a.target = '_blank'; a.rel = 'noopener';
+      a.href = `https://maps.google.com/?q=${r.lat},${r.lng}`; a.textContent = `🗺 ካርታ ክፈት (${r.ago < 90 ? 'አሁን' : Math.round(r.ago / 60) + ' ደቂቃ በፊት'})`;
+      b.replaceWith(a); return;
+    }
+    if (d.live) {
+      const r = await asAdmin(t => rpc('live_link', { id: d.live }, t));
+      if (r.error) throw new Error(r.error);
+      // የቴሌግራም ቦት ካለ አድራሹ በእሱ Live Location ያጋራል
+      if (r.bot === null) return toast('ከ5 ሰከንድ በኋላ እንደገና ይንኩ');
+      const url = r.bot ? `https://t.me/${r.bot}?start=${r.token}` : new URL('driver.html#' + r.token, location.href).href;
+      if (navigator.share) { try { await navigator.share({ title: 'ARHIBU አድራሽ', url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
+      try { await navigator.clipboard.writeText(url); toast('ተቀድቷል፤ ለአድራሹ ይላኩ'); } catch { prompt('ለአድራሹ ይላኩ', url); }
+      return;
+    }
+    if (d.odel) { if (!confirm('ይህ ትዕዛዝ ይሰረዝ?')) return; await call('/orders/'+d.odel,'DELETE'); return load(); }
+    if (d.clear !== undefined) { if (!confirm('ሁሉም ትዕዛዞች ይሰረዙ? የሽያጭ ሪፖርትም ይጠፋል። መመለስ አይቻልም።')) return; await call('/orders/all','DELETE'); return load(); }
+    if (d.cdel) { if (!confirm('ውይይቱ ይሰረዝ?')) return; await api('/api/admin/chat',{method:'DELETE',body:{device:d.cdel},token}); return load(); }
+    if (d.nowelcome !== undefined) { await api('/api/admin/welcome',{method:'PUT',body:{old:D.settings.welcomeAudio},token}); return load(); }
+    if (d.voice) { const a = document.createElement('audio'); a.controls = true; a.src = await receiptUrl(d.voice); e.target.closest('button').replaceWith(a); a.play().catch(() => {}); return; }
+    if (d.receipt) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(d.receipt); img.onclick = () => img.remove(); document.body.append(img); return; }
+    if (d.nobg !== undefined) { await api('/api/admin/background',{method:'PUT',body:{old:D.settings.bgImage},token}); return load(); }
+    if (d.dev) { await device(d.dev, d.id); return load(); }
+    if (d.tab) { tab = d.tab; edit = null; return load(); }
+    if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
+    if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }
+    if (d.del) { if (!confirm('ይሰረዝ?')) return; await call(d.del,'DELETE'); return load(); }
+    if (d.ban) { await call('/banners/'+d.ban,'PUT',JSON.parse(d.v)); return load(); }
+    if (d.pin && confirm('ለዚህ ደንበኛ አዲስ PIN ይፈጠር? (ማንነቱን በስልክ ያረጋግጡ)')) alert('አዲሱ PIN: ' + (await call('/reset-pin/'+d.pin,'POST')).pin);
+  } catch (err) { toast(ERR[err.message] || 'ስህተት'); }
+});
+document.addEventListener('change', async e => {
+  const d = e.target.dataset;
+  if (d.cimg && e.target.files[0]) { const fd = new FormData(); fd.set('file', e.target.files[0]); try { await call('/categories/'+d.cimg+'/image','POST',fd); toast('✓'); } catch (err) { toast(ERR[err.message] || 'ስህተት'); } return load(); }
+  if (!d.order) return;
+  try { await call('/orders/'+d.order,'PUT',{[d.k]:e.target.value}); toast('✓'); } catch (err) { toast(ERR[err.message] || 'ስህተት'); }
+  load();
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault(); const f = e.target, fd = new FormData(f), obj = Object.fromEntries(fd), btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    if (f.id === 'login') { token = (await api('/api/admin/login',{method:'POST',body:obj})).token; }
+    else if (f.classList.contains('reply')) await call('/chat','POST',{...obj, device:f.dataset.device});
+    else if (f.id === 'theme') await call('/settings','PUT',obj);
+    else if (f.id === 'background') await call('/background','POST',fd);
+    else if (f.id === 'product') { fd.set('keep', JSON.stringify($$('.keep:checked',f).map(x=>x.value))); fd.set('hidden', $('#hid',f).checked); await call('/products'+(edit?'/'+edit:''),'POST',fd); edit = null; }
+    else if (f.id === 'welcome') await call('/welcome','POST',fd);
+    else if (f.id === 'banner') await call('/banners','POST',fd);
+    else if (f.id === 'logo') await call('/logo','POST',fd);
+    else if (f.classList.contains('cform')) await call('/categories','POST',obj);
+    else if (f.id === 'settings') await call('/settings','PUT',obj);
+    else if (f.id === 'password') { await call('/password','PUT',obj); token = null; }
+    toast('✓'); await load();
+  } catch (err) { toast(ERR[err.message] || 'ስህተት'); if (btn) btn.disabled = false; }
+});
+load();
+
+// የአድሚን የድምፅ መልስ (እስከ 2 ደቂቃ)
+let aRec, aVoice;
+const recIdle = () => '<button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button>';
+document.addEventListener('click', async e => {
+  const box = e.target.closest('.reply .rec'), btn = e.target.closest('button'); if (!box || !btn) return;
+  if (btn.dataset.acancel !== undefined) { aVoice = null; box.innerHTML = recIdle(); return; }
+  if (btn.dataset.asend !== undefined) {
+    btn.disabled = true;
+    try {
+      const url = await upload(aVoice, true);
+      await call('/chat', 'POST', { text: `🎤 [avoice:${url.split('/').pop()}]`, device: box.closest('form').dataset.device });
+      aVoice = null; toast('✓'); await load();
+    } catch (err) { toast(ERR[err.message] || 'ስህተት'); btn.disabled = false; }
+    return;
+  }
+  if (aRec?.state === 'recording') return aRec.stop();
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast('ማይክሮፎን አልተፈቀደም'); }
+  const type = ['audio/mp4', 'audio/webm', 'audio/ogg'].find(x => MediaRecorder.isTypeSupported(x)), parts = [];
+  const r = aRec = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 32000 });
+  let s = 0; const label = () => btn.textContent = `⏹ አቁም ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} / 2:00`;
+  const tick = setInterval(() => { s++; label(); if (s >= 120 || !box.isConnected) r.stop(); }, 1000); label();
+  r.ondataavailable = x => parts.push(x.data);
+  r.onstop = () => {
+    clearInterval(tick); stream.getTracks().forEach(x => x.stop()); if (!box.isConnected) return;
+    aVoice = new Blob(parts, { type });
+    box.innerHTML = `<audio controls src="${URL.createObjectURL(aVoice)}"></audio><button type="button" data-asend>ላክ</button><button type="button" class="light" data-acancel>🗑</button>`;
+  };
+  r.start();
+});
+
+// ===== ወደ ቴሌግራም ቻናል የሚላክ የምርት ካርድ =====
+const CARD_STYLES = [
+  { name: 'ሰማያዊ', bg: ['#031c55', '#0757d8'], ink: '#ffffff', accent: '#ffc928' },
+  { name: 'ቀይ', bg: ['#4a0410', '#c8102e'], ink: '#ffffff', accent: '#ffd34d' },
+  { name: 'ነጭ', bg: ['#ffffff', '#e6efff'], ink: '#062a78', accent: '#ff7a00' }];
+const bitmap = async u => createImageBitmap(await (await fetch(u)).blob());
+function drawCard(cv, p, st, photo, logo) {
+  const g = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1350;
+  const font = (px, w = 800) => { g.font = `${w} ${px}px system-ui, "Noto Sans Ethiopic", sans-serif`; };
+  const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, st.bg[0]); bg.addColorStop(1, st.bg[1]);
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff14'; for (const [x, y, r] of [[1010, 140, 260], [60, 1180, 300]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const gold = g.createLinearGradient(0, 0, W, H);
+  ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420'].forEach((c, i) => gold.addColorStop(i / 6, c));
+  g.strokeStyle = gold; g.lineWidth = 16; box(20, 20, W - 40, H - 40, 34); g.stroke(); g.lineWidth = 3; box(42, 42, W - 84, H - 84, 24); g.stroke();
+  g.save(); g.beginPath(); g.arc(140, 140, 70, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); g.drawImage(logo, 70, 70, 140, 140); g.restore();
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = st.ink; font(58, 900); g.fillText('ARHIBU', 235, 138); g.fillStyle = st.accent; g.fillText('Market', 235, 196);
+  g.fillStyle = '#fff'; g.shadowColor = '#0006'; g.shadowBlur = 40; g.shadowOffsetY = 18; box(75, 240, 930, 750, 40); g.fill(); g.shadowColor = 'transparent';
+  const k = Math.min(880 / photo.width, 700 / photo.height), w = photo.width * k, h = photo.height * k;
+  g.drawImage(photo, 540 - w / 2, 615 - h / 2, w, h);
+  if (p.discount) { g.fillStyle = '#e5231b'; g.beginPath(); g.arc(930, 270, 100, 0, 7); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; font(64, 900); g.fillText(`-${p.discount}%`, 930, 292); }
+  g.textAlign = 'center'; g.fillStyle = st.ink;
+  let size = 62; font(size, 900); while (g.measureText(p.nameAm).width > 930 && size > 30) font(size -= 2, 900);
+  g.fillText(p.nameAm, 540, 1070, 930);
+  g.fillStyle = st.accent; font(96, 900); g.fillText(`${money(p.final)} ብር`, 540, 1175);
+  if (p.discount) { const t = `${money(p.price)} ብር`; g.fillStyle = st.ink; g.globalAlpha = .7; font(38, 600); g.fillText(t, 900, 1170); const m = g.measureText(t).width; g.fillRect(900 - m / 2, 1156, m, 4); g.globalAlpha = 1; }
+  g.fillStyle = st.accent; box(290, 1205, 500, 84, 42); g.fill(); g.fillStyle = '#062a78'; font(42, 900); g.fillText('🛒 አሁን ይዘዙ', 540, 1262);
+}
+// ከ"ቅንብር" የሚነበቡ የመገናኛ መረጃዎች
+function contactLines() {
+  const s = D.settings || {}, num = String(s.whatsapp || '0983474897').replace(/\D/g, '').replace(/^0/, '251');
+  const user = (String(s.telegram || 'ARHIBUSHOP').match(/[A-Za-z0-9_]+(?=\/?$)/) || ['ARHIBUSHOP'])[0];
+  return `📞 ስልክ፦ +${num}\n💬 WhatsApp፦ https://wa.me/${num}\n✈️ Telegram፦ @${user}`;
+}
+async function channelCard(p) {
+  const src = p.photos.find(u => !/\.(mp4|webm)$/i.test(u));
+  if (!src) return toast('ይህ ምርት ፎቶ የለውም');
+  const url = new URL(`./#/p/${p.id}`, location.href).href;
+  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.slice(0, 600)}` : ''}\n\n${contactLines()}`;
+  const el = document.createElement('div'); el.className = 'cardmodal';
+  el.innerHTML = `<div class="box"><canvas></canvas><div class="row">${CARD_STYLES.map((s, i) => `<button type="button" class="${i ? 'light' : 'alt'} grow" data-st="${i}">${s.name}</button>`).join('')}</div>
+    <textarea rows="5">${esc(caption)}</textarea><button type="button" class="full" data-send>📢 ወደ ቻናል ላክ</button><button type="button" class="light full" data-close>ተው</button></div>`;
+  document.body.append(el);
+  const cv = el.querySelector('canvas'), send = el.querySelector('[data-send]');
+  send.disabled = true;
+  let photo, logo;
+  try { [photo, logo] = await Promise.all([bitmap(src), bitmap('logo.png')]); } catch { el.remove(); return toast('ፎቶውን ማንበብ አልተቻለም'); }
+  drawCard(cv, p, CARD_STYLES[0], photo, logo); send.disabled = false;
+  el.onclick = async e => {
+    e.stopPropagation();
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.close !== undefined) return el.remove();
+    if (b.dataset.st !== undefined) { el.querySelectorAll('[data-st]').forEach(x => { x.className = `${x === b ? 'alt' : 'light'} grow`; }); return drawCard(cv, p, CARD_STYLES[b.dataset.st], photo, logo); }
+    send.disabled = true; send.textContent = '⏳ በመላክ ላይ…';
+    let image;
+    try {
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+      image = await upload(new File([blob], 'card.jpg', { type: 'image/jpeg' }));
+      const r = await asAdmin(t => rpc('post_channel', { url: image, caption: el.querySelector('textarea').value, link: url }, t));
+      let res = {};
+      for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
+      if (!res.status) { el.remove(); return toast('ተልኳል፤ ቻናሉን ይመልከቱ'); }
+      removeFiles([image]);
+      if (!res.ok) throw new Error(res.detail || 'error');
+      el.remove(); toast('✅ ቻናል ላይ ተለጥፏል');
+    } catch (x) {
+      send.disabled = false; send.textContent = '📢 ወደ ቻናል ላክ';
+      alert(/not found|not a member|rights|admin|Forbidden/i.test(x.message) ? 'ቦቱን የቻናሉ አድሚን ያድርጉ (Post Messages ፈቃድ)።' : 'አልተላከም፦ ' + x.message);
+    }
+  };
+}
+
+// ===== የደንበኞች ምርት =====
+let sells = [];
+async function loadSells() {
+  let html;
+  try {
+    sells = (await asAdmin(t => rpc('sell_list', {}, t))).list;
+    html = sells.map(x => `<div class="box" data-sell="${x.id}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="mut">${{ new: '⏳ አዲስ', listed: '✅ ሱቅ ላይ', rejected: '❌ ውድቅ' }[x.status]}</span></div>
+      <p>👤 ${esc(x.seller)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.contact ? ` · ${esc(x.contact)}` : ''}<br>${x.cond === 'new' ? 'አዲስ' : 'ያገለገለ'} · ${money(x.price)} ብር × ${x.qty}<br>${esc(x.desc)}</p>
+      <div class="row" style="flex-wrap:wrap">${x.photos.map(n => `<button type="button" class="light" data-ph="${esc(n)}">📷</button>`).join('')}</div>
+      ${x.status === 'listed' ? `<p>ተሽጦ የደረሰ፦ ${x.sold} · ለባለቤቱ (80%)፦ <b>${money(x.money * .8)} ብር</b> · የእርስዎ (20%)፦ ${money(x.money * .2)} ብር</p>`
+        : `<label>ስም<input data-k="nameAm" value="${esc(x.name)}"></label><label>መሸጫ ዋጋ<input data-k="price" type="number" value="${x.price}"></label><label>ብዛት<input data-k="stock" type="number" value="${x.qty}"></label>
+        <label>ምድብ<select data-k="category">${D.categories.map(c => `<option value="${esc(c.id)}" ${c.id === x.category ? 'selected' : ''}>${esc(c.am)}</option>`).join('')}</select></label>
+        <button type="button" class="full" data-sact="publish">➕ ወደ ምርቶች አስገባ</button>${x.status === 'new' ? '<button type="button" class="light full" data-sact="reject">አልቀበልም</button>' : ''}`}
+      <button type="button" class="light" data-sact="delete">🗑</button></div>`).join('') || '<p>ገና ምንም የለም</p>';
+  } catch (e) { html = '<p>መጀመሪያ sell.sql ያስኪዱ</p>'; }
+  const el = $('#sells'); if (el) el.innerHTML = html;
+}
+document.addEventListener('click', async e => {
+  const box = e.target.closest('[data-sell]'), b = e.target.closest('button'); if (!box || !b) return;
+  const x = sells.find(s => s.id === box.dataset.sell); if (!x) return;
+  let added = [];
+  try {
+    if (b.dataset.ph) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(b.dataset.ph); img.onclick = () => img.remove(); document.body.append(img); return; }
+    const act = b.dataset.sact; if (!act) return;
+    if (act !== 'publish' && !confirm(act === 'delete' ? 'ይሰረዝ?' : 'ውድቅ ይደረግ?')) return;
+    let data;
+    if (act === 'publish') {
+      data = Object.fromEntries($$('[data-k]', box).map(i => [i.dataset.k, i.value]));
+      if (!confirm(`"${data.nameAm}" በ${data.price} ብር ሱቁ ላይ ይውጣ?`)) return;
+      b.disabled = true;
+      // ፎቶዎቹ ከግል ማከማቻ ወደ ምርት ፎቶ ይቀዳሉ
+      for (const n of x.photos) { const blob = await asAdmin(async t => { const r = await fetch(CONFIG.url + '/storage/v1/object/authenticated/receipts/' + n, { headers: { apikey: CONFIG.key, authorization: 'Bearer ' + t } }); if (!r.ok) throw fail('error'); return r.blob(); }); added.push(await upload(new File([blob], n, { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[n.split('.').pop()] }))); }
+      data.photos = added; data.descAm = x.desc + (x.cond === 'used' ? '\n(ያገለገለ)' : '\n(አዲስ)');
+    }
+    await asAdmin(t => rpc('sell_act', { id: x.id, act, data }, t));
+    if (act === 'publish') { toast('✅ ወደ ምርቶች ገብቷል'); await load(); } else loadSells();
+  } catch (err) { removeFiles(added); b.disabled = false; toast('ስህተት፦ ' + err.message); }
+});
+
+// ===== ዲዛይን፦ የማስታወቂያ ባነር እና ቢዝነስ ካርድ =====
+const DZ_THEMES = [
+  { n: 'ወርቃማ ነጭ', bg: ['#ffffff', '#e6efff'], ink: '#062a78', acc: '#ff7a00' },
+  { n: 'ሰማያዊ', bg: ['#031c55', '#0757d8'], ink: '#ffffff', acc: '#ffc928' },
+  { n: 'ቀይ', bg: ['#4a0410', '#c8102e'], ink: '#ffffff', acc: '#ffd34d' },
+  { n: 'አረንጓዴ', bg: ['#04301c', '#0f8a4a'], ink: '#ffffff', acc: '#ffdd4a' },
+  { n: 'ጥቁር ወርቅ', bg: ['#07070a', '#232330'], ink: '#ffffff', acc: '#e8c45a' }];
+// [ስም, ምልክት, ማስጌጫ, ርዕስ, ዝርዝር, ቁልፍ, ቀለም]
+const DZ_ADS = [
+  ['ገና', '🎄', '⭐❄️', 'መልካም የገና በዓል!', 'ለበዓሉ የሚሆኑ ስጦታዎች እና እቃዎች በአርሂቡ ይገኛሉ', 'አሁን ይዘዙ', 2],
+  ['ጥምቀት', '🕊️', '✨💧', 'መልካም የጥምቀት በዓል!', 'በዓሉን በአዲስ ልብስ እና ጫማ ያድምቁ', 'አሁን ይዘዙ', 1],
+  ['ፋሲካ', '🌸', '✨🌿', 'መልካም የትንሣኤ በዓል!', 'የበዓል እቃዎችን ከቤትዎ ሆነው ይዘዙ', 'አሁን ይዘዙ', 3],
+  ['ኢድ', '🌙', '⭐✨', 'ኢድ ሙባረክ!', 'መልካም የኢድ በዓል ከአርሂቡ ገበያ', 'አሁን ይዘዙ', 3],
+  ['እንቁጣጣሽ', '🌼', '🌼✨', 'መልካም አዲስ ዓመት!', 'አዲሱን ዓመት በአዳዲስ እቃዎች ይቀበሉ', 'አሁን ይዘዙ', 3],
+  ['መስቀል', '🔥', '🌼✨', 'መልካም የመስቀል በዓል!', 'መልካም በዓል ከአርሂቡ ገበያ', 'አሁን ይዘዙ', 4],
+  ['ቻናል', '📢', '💬✨', 'ቻናላችንን ይቀላቀሉ!', 'አዳዲስ እቃዎችና ቅናሾች በየቀኑ፦ @ARHIBUSHOP1', 'Join @ARHIBUSHOP1', 1],
+  ['ቅናሽ', '🏷️', '🔥💥', 'ታላቅ ቅናሽ!', 'በተመረጡ እቃዎች ላይ ለተወሰነ ጊዜ ብቻ', 'ፈጥነው ይዘዙ', 2],
+  ['አዲስ እቃ', '🛍️', '✨⭐', 'አዲስ እቃ ገብቷል!', 'ጥራት ያለው እቃ በተመጣጣኝ ዋጋ', 'አሁን ይዘዙ', 0],
+  ['ማድረስ', '🚚', '📦✨', 'ያሉበት ድረስ እናደርሳለን!', 'ይዘዙ፣ ይክፈሉ፣ በአድራሻዎ ይቀበሉ', 'አሁን ይዘዙ', 1],
+  ['እቃዎን ይሸጡ', '🤝', '💰✨', 'እቃዎን በእኛ ይሸጡ!', 'አዲስ ወይም ያገለገለ እቃ፤ ከተሸጠው ዋጋ 20% ብቻ እንወስዳለን', 'እቃዎን ይላኩ', 0]];
+const DZ_CARDS = ['ወርቃማ', 'ሰማያዊ ሞገድ', 'ጥቁር ወርቅ', 'የጎን መስመር', 'ዘመናዊ ቀይ'];
+const dz = { mode: 'story', theme: 2, ad: 0, photo: null, card: 0, side: 0, text: null, who: null };
+const dzSite = () => new URL('./', location.href).href;
+const dzNum = v => '+' + String(v).replace(/\D/g, '').replace(/^0/, '251');
+function dzFont(g, px, w = 800) { g.font = `${w} ${px}px system-ui, "Noto Sans Ethiopic", sans-serif`; }
+function dzBox(g, x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function dzGrad(g, W, H, colors) { const x = g.createLinearGradient(0, 0, W, H); colors.forEach((c, i) => x.addColorStop(i / (colors.length - 1), c)); return x; }
+const dzGold = (g, W, H) => dzGrad(g, W, H, ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420']);
+function dzFit(g, text, x, y, max, px, w = 800) { dzFont(g, px, w); while (g.measureText(text).width > max && px > 14) dzFont(g, px -= 2, w); g.fillText(text, x, y, max); }
+// ረጅም ጽሑፍን በመስመር ከፍሎ ይጽፋል፤ የሚቀጥለውን ቦታ ይመልሳል
+function dzWrap(g, text, x, y, max, px, lines, w = 800) {
+  let out;
+  for (;;) {
+    dzFont(g, px, w); out = [''];
+    for (const word of text.split(/\s+/)) { const t = (out[out.length - 1] + ' ' + word).trim(); if (g.measureText(t).width > max && out[out.length - 1]) out.push(word); else out[out.length - 1] = t; }
+    if ((out.length <= lines && out.every(l => g.measureText(l).width <= max)) || px <= 24) break;
+    px -= 3;
+  }
+  out.forEach((l, i) => g.fillText(l, x, y + i * px * 1.25, max));
+  return y + out.length * px * 1.25;
+}
+function dzQR(g, text, x, y, size) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), s = size / n;
+  dzBox(g, x - 12, y - 12, size + 24, size + 24, 14, '#fff'); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x + c * s, y + r * s, s + .5, s + .5);
+}
+function dzLogo(g, logo, cx, cy, r) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); g.drawImage(logo, cx - r, cy - r, r * 2, r * 2); g.restore(); }
+function dzBanner(cv, logo) {
+  const tall = dz.mode === 'story', W = cv.width = tall ? 1080 : 1920, H = cv.height = tall ? 1920 : 1080, g = cv.getContext('2d');
+  const st = DZ_THEMES[dz.theme], [, icon, deco] = DZ_ADS[dz.ad], [title, sub, cta] = dz.text;
+  g.fillStyle = dzGrad(g, W, H, st.bg); g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff14'; for (const [x, y, r] of [[W - 60, 140, 320], [60, H - 180, 340]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const marks = [...new Intl.Segmenter().segment(deco)].map(s => s.segment);
+  dzFont(g, 54); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  const spots = tall ? [[120, 400], [950, 330], [100, 1000], [990, 1090], [130, 1550], [960, 1580]] : [[90, 330], [930, 110], [950, 640], [80, 800], [1840, 100], [1780, 990]];
+  spots.forEach(([x, y], i) => g.fillText(marks[i % marks.length], x, y));
+  g.strokeStyle = dzGold(g, W, H); g.lineWidth = 18; g.beginPath(); g.roundRect(22, 22, W - 44, H - 44, 36); g.stroke(); g.lineWidth = 3; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 24); g.stroke();
+  const tx = tall ? 540 : 530, lx = tall ? 290 : 250, ly = tall ? 170 : 150;
+  dzLogo(g, logo, lx, ly, 80); g.textAlign = 'left'; g.fillStyle = st.ink; dzFont(g, 68, 900); g.fillText('ARHIBU', lx + 105, ly - 2); g.fillStyle = st.acc; g.fillText('Market', lx + 105, ly + 68);
+  g.textAlign = 'center'; g.fillStyle = st.ink;
+  let y = dzWrap(g, title, tx, tall ? 390 : 360, tall ? 920 : 860, tall ? 104 : 96, 2, 900);
+  g.fillStyle = st.acc; y = dzWrap(g, sub, tx, y + 20, tall ? 880 : 840, tall ? 52 : 46, 3, 700);
+  const P = tall ? { x: 100, y: Math.max(y + 10, 740), w: 880, b: 1520 } : { x: 1040, y: 80, w: 800, b: 920 };
+  P.h = P.b - P.y;
+  g.shadowColor = '#0006'; g.shadowBlur = 45; g.shadowOffsetY = 20; dzBox(g, P.x, P.y, P.w, P.h, 44, '#fff'); g.shadowColor = 'transparent';
+  if (dz.photo) { const k = Math.min((P.w - 50) / dz.photo.width, (P.h - 50) / dz.photo.height), w = dz.photo.width * k, h = dz.photo.height * k; g.drawImage(dz.photo, P.x + P.w / 2 - w / 2, P.y + P.h / 2 - h / 2, w, h); }
+  else { g.fillStyle = '#000'; g.textBaseline = 'middle'; dzFont(g, Math.min(P.h * .6, 430)); g.fillText(icon, P.x + P.w / 2, P.y + P.h / 2); g.textBaseline = 'alphabetic'; }
+  const by = tall ? 1580 : 790;
+  dzBox(g, tx - 320, by, 640, 112, 56, st.acc); g.fillStyle = '#10204a'; dzFit(g, cta, tx, by + 73, 570, 52, 900);
+  const s = D.settings || {}, user = (String(s.telegram || 'ARHIBUSHOP').match(/[A-Za-z0-9_]+(?=\/?$)/) || ['ARHIBUSHOP'])[0];
+  g.fillStyle = st.ink;
+  dzFit(g, `📞 ${dzNum(s.whatsapp || '0983474897')}   ✈️ @${user}`, tall ? 540 : 960, tall ? 1780 : 985, W - 140, 46);
+  dzFit(g, dzSite().replace(/^https?:\/\/|\/$/g, ''), tall ? 540 : 960, tall ? 1845 : 1032, W - 160, 34, 600);
+}
+// ቢዝነስ ካርድ 3.5×2 ኢንች (1050×600, 300dpi)
+function dzCard(cv, logo, side) {
+  const W = cv.width = 1050, H = cv.height = 600, g = cv.getContext('2d'), k = dz.card, w = dz.who;
+  const st = [{ bg: ['#ffffff', '#eef4ff'], ink: '#062a78', acc: '#ff7a00' }, { bg: ['#031c55', '#0757d8'], ink: '#fff', acc: '#ffc928' },
+    { bg: ['#07070a', '#232330'], ink: '#fff', acc: '#e8c45a' }, { bg: ['#ffffff', '#ffffff'], ink: '#10204a', acc: '#0757d8' }, { bg: ['#4a0410', '#c8102e'], ink: '#fff', acc: '#ffd34d' }][k];
+  g.textBaseline = 'alphabetic'; g.fillStyle = dzGrad(g, W, H, st.bg); g.fillRect(0, 0, W, H);
+  const frame = () => { g.strokeStyle = dzGold(g, W, H); g.lineWidth = 8; g.beginPath(); g.roundRect(22, 22, W - 44, H - 44, 18); g.stroke(); };
+  if (k === 0 || k === 2) frame();
+  if (k === 1) { g.fillStyle = st.acc; g.beginPath(); g.moveTo(0, 578); g.bezierCurveTo(300, 550, 700, 620, 1050, 520); g.lineTo(1050, 600); g.lineTo(0, 600); g.fill(); g.fillStyle = '#ffffff22'; g.beginPath(); g.moveTo(0, 562); g.bezierCurveTo(300, 530, 700, 600, 1050, 490); g.lineTo(1050, 600); g.lineTo(0, 600); g.fill(); }
+  if (k === 3 && !side) { g.fillStyle = dzGrad(g, 340, H, ['#031c55', '#0757d8']); g.fillRect(0, 0, 340, H); g.fillStyle = '#ff7a00'; g.fillRect(340, 0, 14, H); }
+  if (k === 4) { g.fillStyle = '#ffffff16'; for (const [x, y, r] of [[1000, 60, 220], [940, 40, 130]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.fillStyle = st.acc; g.fillRect(0, 0, 22, H); }
+  if (side) { // ጀርባ
+    g.textAlign = 'center'; dzLogo(g, logo, 270, 210, 115); g.fillStyle = st.ink; dzFit(g, 'ARHIBU', 270, 405, 430, 74, 900); g.fillStyle = st.acc; dzFit(g, 'Market', 270, 475, 430, 74, 900);
+    dzQR(g, dzSite(), 620, 125, 300); g.fillStyle = st.ink; dzFit(g, 'ስካን አድርገው ይዘዙ', 770, 500, 420, 34);
+    return;
+  }
+  const side3 = k === 3, x = side3 ? 400 : 70, max = side3 ? 600 : 620;
+  if (side3) { dzLogo(g, logo, 170, 220, 105); g.textAlign = 'center'; g.fillStyle = '#fff'; dzFit(g, 'ARHIBU', 170, 400, 300, 54, 900); g.fillStyle = '#ffc928'; dzFit(g, 'Market', 170, 460, 300, 54, 900); }
+  else { dzLogo(g, logo, 905, 150, 88); g.textAlign = 'left'; g.fillStyle = st.ink; dzFont(g, 44, 900); g.fillText('ARHIBU', x, 100); const m = g.measureText('ARHIBU ').width; g.fillStyle = st.acc; g.fillText('Market', x + m, 100); }
+  g.textAlign = 'left'; g.fillStyle = st.ink; dzFit(g, w.name, x, side3 ? 120 : 215, max, 62, 900);
+  g.fillStyle = st.acc; dzFit(g, w.title, x, side3 ? 172 : 265, max, 34, 700);
+  g.fillRect(x, side3 ? 200 : 292, 130, 7);
+  g.fillStyle = st.ink;
+  const lines = [w.phone && '📞  ' + dzNum(w.phone), w.phone && '💬  WhatsApp: ' + dzNum(w.phone), w.telegram && '✈️  @' + w.telegram.replace(/^@/, ''), w.address && '📍  ' + w.address].filter(Boolean);
+  lines.forEach((l, i) => dzFit(g, l, x, (side3 ? 285 : 365) + i * 55, side3 ? 600 : 800, 33, 600));
+}
+function dzSheet(card) { // A4 ላይ 10 ካርድ (ለህትመት)
+  const c = document.createElement('canvas'); c.width = 2480; c.height = 3508;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 10; i++) { const x = 190 + (i % 2) * 1050, y = 254 + Math.floor(i / 2) * 600; g.drawImage(card, x, y); g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(x, y, 1050, 600); }
+  return c;
+}
+function dzSave(cv, name) { cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, 'image/png'); }
+function dzPick(ad) { dz.ad = ad; const a = DZ_ADS[ad]; dz.theme = a[6]; dz.text = [a[3], a[4], a[5]]; }
+V.design = () => {
+  if (!dz.text) dzPick(0);
+  if (!dz.who) { const s = D.settings || {}; dz.who = { name: 'ስምዎ', title: 'ሥራ አስኪያጅ', phone: s.whatsapp || '0983474897', telegram: 'ARHIBUSHOP', address: 'አዲስ አበባ' }; try { Object.assign(dz.who, JSON.parse(localStorage.getItem('dzwho') || '{}')); } catch {} }
+  setTimeout(dzUI);
+  return '<div id="dz"></div>';
+};
+async function dzUI() {
+  const root = $('#dz'); if (!root) return;
+  const card = dz.mode === 'card', btn = (attr, on, label) => `<button type="button" class="${on ? 'alt' : 'light'}" ${attr}>${label}</button>`;
+  const row = h => `<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${h}</div>`;
+  root.innerHTML = `<div class="box">${row(btn('data-dzm="story"', dz.mode === 'story', '📱 9:16 ባነር') + btn('data-dzm="wide"', dz.mode === 'wide', '🖥 16:9 ባነር') + btn('data-dzm="card"', card, '💳 ቢዝነስ ካርድ'))}
+    ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[1] + ' ' + a[0])).join('')) + '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join(''))}
+    <canvas id="dzcv" style="display:block;margin:auto;max-width:100%;max-height:70vh;border-radius:10px"></canvas>${card ? '<canvas id="dzcv2" style="display:block;margin:10px auto 0;max-width:100%;border-radius:10px"></canvas>' : ''}
+    ${card ? Object.entries({ name: 'ስም', title: 'የሥራ ድርሻ', phone: 'ስልክ', telegram: 'Telegram', address: 'አድራሻ' }).map(([k, n]) => `<label>${n}<input data-dzw="${k}" value="${esc(dz.who[k])}" maxlength="60"></label>`).join('')
+      : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120"></label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
+    ${card ? row(btn('data-dzdo="front"', 1, '⬇️ ፊት') + btn('data-dzdo="back"', 1, '⬇️ ጀርባ') + btn('data-dzdo="sheet"', 0, '🖨 A4 ፊት (10)') + btn('data-dzdo="sheet2"', 0, '🖨 A4 ጀርባ (10)'))
+      : row(btn('data-dzdo="save"', 1, '⬇️ ምስሉን አስቀምጥ') + btn('data-dzdo="post"', 0, '📢 ወደ ቻናል ላክ'))}</div>`;
+  let logo;
+  try { logo = await bitmap('logo.png'); } catch { return toast('ሎጎውን ማንበብ አልተቻለም'); }
+  const cv = $('#dzcv', root); if (!cv) return;
+  const draw = () => { if (card) { dzCard(cv, logo, 0); dzCard($('#dzcv2', root), logo, 1); } else dzBanner(cv, logo); };
+  draw();
+  root.oninput = e => {
+    const d = e.target.dataset;
+    if (d.dzw) { dz.who[d.dzw] = e.target.value; try { localStorage.setItem('dzwho', JSON.stringify(dz.who)); } catch {} draw(); }
+    if (d.dzx) { dz.text[d.dzx] = e.target.value; draw(); }
+  };
+  root.onchange = async e => { if (e.target.id !== 'dzfile' || !e.target.files[0]) return; try { dz.photo = await createImageBitmap(e.target.files[0]); dzUI(); } catch { toast('ፎቶውን ማንበብ አልተቻለም'); } };
+  root.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.dzm) dz.mode = d.dzm; else if (d.dzc) dz.card = +d.dzc; else if (d.dza) dzPick(+d.dza); else if (d.dzt) dz.theme = +d.dzt; else if (d.dzdo === 'nophoto') dz.photo = null;
+    else if (d.dzdo === 'save') return dzSave(cv, `arhibu-${dz.mode === 'story' ? '9x16' : '16x9'}.png`);
+    else if (d.dzdo === 'front') return dzSave(cv, 'arhibu-card-front.png');
+    else if (d.dzdo === 'back') return dzSave($('#dzcv2', root), 'arhibu-card-back.png');
+    else if (d.dzdo === 'sheet') return dzSave(dzSheet(cv), 'arhibu-cards-A4-front.png');
+    else if (d.dzdo === 'sheet2') return dzSave(dzSheet($('#dzcv2', root)), 'arhibu-cards-A4-back.png');
+    else if (d.dzdo === 'post') {
+      if (!confirm('ይህ ማስታወቂያ ወደ ቻናል ይላክ?')) return;
+      b.disabled = true; let image;
+      try {
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+        image = await upload(new File([blob], 'ad.jpg', { type: 'image/jpeg' }));
+        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${dz.text[0]}\n${dz.text[1]}\n\n${contactLines()}`, link: dzSite() }, t));
+        let res = {};
+        for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
+        if (res.status && !res.ok) { removeFiles([image]); throw new Error(res.detail || 'error'); }
+        toast(res.status ? '✅ ቻናል ላይ ተለጥፏል' : 'ተልኳል፤ ቻናሉን ይመልከቱ');
+      } catch (x) { alert('አልተላከም፦ ' + x.message); }
+      b.disabled = false; return;
+    } else return;
+    dzUI();
+  };
+}
