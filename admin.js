@@ -205,11 +205,17 @@ function drawCard(cv, p, st, photo, logo) {
   if (p.discount) { const t = `${money(p.price)} ብር`; g.fillStyle = st.ink; g.globalAlpha = .7; font(38, 600); g.fillText(t, 900, 1170); const m = g.measureText(t).width; g.fillRect(900 - m / 2, 1156, m, 4); g.globalAlpha = 1; }
   g.fillStyle = st.accent; box(290, 1205, 500, 84, 42); g.fill(); g.fillStyle = '#062a78'; font(42, 900); g.fillText('🛒 አሁን ይዘዙ', 540, 1262);
 }
+// ከ"ቅንብር" የሚነበቡ የመገናኛ መረጃዎች
+function contactLines() {
+  const s = D.settings || {}, num = String(s.whatsapp || '0983474897').replace(/\D/g, '').replace(/^0/, '251');
+  const user = (String(s.telegram || 'ARHIBUSHOP').match(/[A-Za-z0-9_]+(?=\/?$)/) || ['ARHIBUSHOP'])[0];
+  return `📞 ስልክ፦ +${num}\n💬 WhatsApp፦ https://wa.me/${num}\n✈️ Telegram፦ @${user}`;
+}
 async function channelCard(p) {
   const src = p.photos.find(u => !/\.(mp4|webm)$/i.test(u));
   if (!src) return toast('ይህ ምርት ፎቶ የለውም');
   const url = new URL(`./#/p/${p.id}`, location.href).href;
-  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.slice(0, 600)}` : ''}\n\n👉 ${url}`;
+  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.slice(0, 600)}` : ''}\n\n${contactLines()}`;
   const el = document.createElement('div'); el.className = 'cardmodal';
   el.innerHTML = `<div class="box"><canvas></canvas><div class="row">${CARD_STYLES.map((s, i) => `<button type="button" class="${i ? 'light' : 'alt'} grow" data-st="${i}">${s.name}</button>`).join('')}</div>
     <textarea rows="5">${esc(caption)}</textarea><button type="button" class="full" data-send>📢 ወደ ቻናል ላክ</button><button type="button" class="light full" data-close>ተው</button></div>`;
