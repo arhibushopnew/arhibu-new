@@ -75,7 +75,8 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
-const TABS = {orders:'ትዕዛዞች',chat:'ቻት',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+V.sell = () => { loadSells(); return '<div id="sells"><p>በመጫን ላይ…</p></div>'; };
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
 function draw() {
   $('#out').hidden = !token;
   $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
@@ -248,3 +249,42 @@ async function channelCard(p) {
     }
   };
 }
+
+// ===== የደንበኞች ምርት =====
+let sells = [];
+async function loadSells() {
+  let html;
+  try {
+    sells = (await asAdmin(t => rpc('sell_list', {}, t))).list;
+    html = sells.map(x => `<div class="box" data-sell="${x.id}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="mut">${{ new: '⏳ አዲስ', listed: '✅ ሱቅ ላይ', rejected: '❌ ውድቅ' }[x.status]}</span></div>
+      <p>👤 ${esc(x.seller)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.contact ? ` · ${esc(x.contact)}` : ''}<br>${x.cond === 'new' ? 'አዲስ' : 'ያገለገለ'} · ${money(x.price)} ብር × ${x.qty}<br>${esc(x.desc)}</p>
+      <div class="row" style="flex-wrap:wrap">${x.photos.map(n => `<button type="button" class="light" data-ph="${esc(n)}">📷</button>`).join('')}</div>
+      ${x.status === 'listed' ? `<p>ተሽጦ የደረሰ፦ ${x.sold} · ለባለቤቱ (80%)፦ <b>${money(x.money * .8)} ብር</b> · የእርስዎ (20%)፦ ${money(x.money * .2)} ብር</p>`
+        : `<label>ስም<input data-k="nameAm" value="${esc(x.name)}"></label><label>መሸጫ ዋጋ<input data-k="price" type="number" value="${x.price}"></label><label>ብዛት<input data-k="stock" type="number" value="${x.qty}"></label>
+        <label>ምድብ<select data-k="category">${D.categories.map(c => `<option value="${esc(c.id)}" ${c.id === x.category ? 'selected' : ''}>${esc(c.am)}</option>`).join('')}</select></label>
+        <button type="button" class="full" data-sact="publish">➕ ወደ ምርቶች አስገባ</button>${x.status === 'new' ? '<button type="button" class="light full" data-sact="reject">አልቀበልም</button>' : ''}`}
+      <button type="button" class="light" data-sact="delete">🗑</button></div>`).join('') || '<p>ገና ምንም የለም</p>';
+  } catch (e) { html = '<p>መጀመሪያ sell.sql ያስኪዱ</p>'; }
+  const el = $('#sells'); if (el) el.innerHTML = html;
+}
+document.addEventListener('click', async e => {
+  const box = e.target.closest('[data-sell]'), b = e.target.closest('button'); if (!box || !b) return;
+  const x = sells.find(s => s.id === box.dataset.sell); if (!x) return;
+  let added = [];
+  try {
+    if (b.dataset.ph) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(b.dataset.ph); img.onclick = () => img.remove(); document.body.append(img); return; }
+    const act = b.dataset.sact; if (!act) return;
+    if (act !== 'publish' && !confirm(act === 'delete' ? 'ይሰረዝ?' : 'ውድቅ ይደረግ?')) return;
+    let data;
+    if (act === 'publish') {
+      data = Object.fromEntries($$('[data-k]', box).map(i => [i.dataset.k, i.value]));
+      if (!confirm(`"${data.nameAm}" በ${data.price} ብር ሱቁ ላይ ይውጣ?`)) return;
+      b.disabled = true;
+      // ፎቶዎቹ ከግል ማከማቻ ወደ ምርት ፎቶ ይቀዳሉ
+      for (const n of x.photos) { const blob = await asAdmin(async t => { const r = await fetch(CONFIG.url + '/storage/v1/object/authenticated/receipts/' + n, { headers: { apikey: CONFIG.key, authorization: 'Bearer ' + t } }); if (!r.ok) throw fail('error'); return r.blob(); }); added.push(await upload(new File([blob], n, { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[n.split('.').pop()] }))); }
+      data.photos = added; data.descAm = x.desc + (x.cond === 'used' ? '\n(ያገለገለ)' : '\n(አዲስ)');
+    }
+    await asAdmin(t => rpc('sell_act', { id: x.id, act, data }, t));
+    if (act === 'publish') { toast('✅ ወደ ምርቶች ገብቷል'); await load(); } else loadSells();
+  } catch (err) { removeFiles(added); b.disabled = false; toast('ስህተት፦ ' + err.message); }
+});
