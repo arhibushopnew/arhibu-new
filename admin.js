@@ -76,7 +76,7 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
 V.sell = () => { loadSells(); return '<div id="sells"><p>በመጫን ላይ…</p></div>'; };
-const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
 function draw() {
   $('#out').hidden = !token;
   $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
@@ -288,3 +288,167 @@ document.addEventListener('click', async e => {
     if (act === 'publish') { toast('✅ ወደ ምርቶች ገብቷል'); await load(); } else loadSells();
   } catch (err) { removeFiles(added); b.disabled = false; toast('ስህተት፦ ' + err.message); }
 });
+
+// ===== ዲዛይን፦ የማስታወቂያ ባነር እና ቢዝነስ ካርድ =====
+const DZ_THEMES = [
+  { n: 'ወርቃማ ነጭ', bg: ['#ffffff', '#e6efff'], ink: '#062a78', acc: '#ff7a00' },
+  { n: 'ሰማያዊ', bg: ['#031c55', '#0757d8'], ink: '#ffffff', acc: '#ffc928' },
+  { n: 'ቀይ', bg: ['#4a0410', '#c8102e'], ink: '#ffffff', acc: '#ffd34d' },
+  { n: 'አረንጓዴ', bg: ['#04301c', '#0f8a4a'], ink: '#ffffff', acc: '#ffdd4a' },
+  { n: 'ጥቁር ወርቅ', bg: ['#07070a', '#232330'], ink: '#ffffff', acc: '#e8c45a' }];
+// [ስም, ምልክት, ማስጌጫ, ርዕስ, ዝርዝር, ቁልፍ, ቀለም]
+const DZ_ADS = [
+  ['ገና', '🎄', '⭐❄️', 'መልካም የገና በዓል!', 'ለበዓሉ የሚሆኑ ስጦታዎች እና እቃዎች በአርሂቡ ይገኛሉ', 'አሁን ይዘዙ', 2],
+  ['ጥምቀት', '🕊️', '✨💧', 'መልካም የጥምቀት በዓል!', 'በዓሉን በአዲስ ልብስ እና ጫማ ያድምቁ', 'አሁን ይዘዙ', 1],
+  ['ፋሲካ', '🌸', '✨🌿', 'መልካም የትንሣኤ በዓል!', 'የበዓል እቃዎችን ከቤትዎ ሆነው ይዘዙ', 'አሁን ይዘዙ', 3],
+  ['ኢድ', '🌙', '⭐✨', 'ኢድ ሙባረክ!', 'መልካም የኢድ በዓል ከአርሂቡ ገበያ', 'አሁን ይዘዙ', 3],
+  ['እንቁጣጣሽ', '🌼', '🌼✨', 'መልካም አዲስ ዓመት!', 'አዲሱን ዓመት በአዳዲስ እቃዎች ይቀበሉ', 'አሁን ይዘዙ', 3],
+  ['መስቀል', '🔥', '🌼✨', 'መልካም የመስቀል በዓል!', 'መልካም በዓል ከአርሂቡ ገበያ', 'አሁን ይዘዙ', 4],
+  ['ቻናል', '📢', '💬✨', 'ቻናላችንን ይቀላቀሉ!', 'አዳዲስ እቃዎችና ቅናሾች በየቀኑ፦ @ARHIBUSHOP1', 'Join @ARHIBUSHOP1', 1],
+  ['ቅናሽ', '🏷️', '🔥💥', 'ታላቅ ቅናሽ!', 'በተመረጡ እቃዎች ላይ ለተወሰነ ጊዜ ብቻ', 'ፈጥነው ይዘዙ', 2],
+  ['አዲስ እቃ', '🛍️', '✨⭐', 'አዲስ እቃ ገብቷል!', 'ጥራት ያለው እቃ በተመጣጣኝ ዋጋ', 'አሁን ይዘዙ', 0],
+  ['ማድረስ', '🚚', '📦✨', 'ያሉበት ድረስ እናደርሳለን!', 'ይዘዙ፣ ይክፈሉ፣ በአድራሻዎ ይቀበሉ', 'አሁን ይዘዙ', 1],
+  ['እቃዎን ይሸጡ', '🤝', '💰✨', 'እቃዎን በእኛ ይሸጡ!', 'አዲስ ወይም ያገለገለ እቃ፤ ከተሸጠው ዋጋ 20% ብቻ እንወስዳለን', 'እቃዎን ይላኩ', 0]];
+const DZ_CARDS = ['ወርቃማ', 'ሰማያዊ ሞገድ', 'ጥቁር ወርቅ', 'የጎን መስመር', 'ዘመናዊ ቀይ'];
+const dz = { mode: 'story', theme: 2, ad: 0, photo: null, card: 0, side: 0, text: null, who: null };
+const dzSite = () => new URL('./', location.href).href;
+const dzNum = v => '+' + String(v).replace(/\D/g, '').replace(/^0/, '251');
+function dzFont(g, px, w = 800) { g.font = `${w} ${px}px system-ui, "Noto Sans Ethiopic", sans-serif`; }
+function dzBox(g, x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
+function dzGrad(g, W, H, colors) { const x = g.createLinearGradient(0, 0, W, H); colors.forEach((c, i) => x.addColorStop(i / (colors.length - 1), c)); return x; }
+const dzGold = (g, W, H) => dzGrad(g, W, H, ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420']);
+function dzFit(g, text, x, y, max, px, w = 800) { dzFont(g, px, w); while (g.measureText(text).width > max && px > 14) dzFont(g, px -= 2, w); g.fillText(text, x, y, max); }
+// ረጅም ጽሑፍን በመስመር ከፍሎ ይጽፋል፤ የሚቀጥለውን ቦታ ይመልሳል
+function dzWrap(g, text, x, y, max, px, lines, w = 800) {
+  let out;
+  for (;;) {
+    dzFont(g, px, w); out = [''];
+    for (const word of text.split(/\s+/)) { const t = (out[out.length - 1] + ' ' + word).trim(); if (g.measureText(t).width > max && out[out.length - 1]) out.push(word); else out[out.length - 1] = t; }
+    if ((out.length <= lines && out.every(l => g.measureText(l).width <= max)) || px <= 24) break;
+    px -= 3;
+  }
+  out.forEach((l, i) => g.fillText(l, x, y + i * px * 1.25, max));
+  return y + out.length * px * 1.25;
+}
+function dzQR(g, text, x, y, size) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), s = size / n;
+  dzBox(g, x - 12, y - 12, size + 24, size + 24, 14, '#fff'); g.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(x + c * s, y + r * s, s + .5, s + .5);
+}
+function dzLogo(g, logo, cx, cy, r) { g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); g.drawImage(logo, cx - r, cy - r, r * 2, r * 2); g.restore(); }
+function dzBanner(cv, logo) {
+  const tall = dz.mode === 'story', W = cv.width = tall ? 1080 : 1920, H = cv.height = tall ? 1920 : 1080, g = cv.getContext('2d');
+  const st = DZ_THEMES[dz.theme], [, icon, deco] = DZ_ADS[dz.ad], [title, sub, cta] = dz.text;
+  g.fillStyle = dzGrad(g, W, H, st.bg); g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff14'; for (const [x, y, r] of [[W - 60, 140, 320], [60, H - 180, 340]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const marks = [...new Intl.Segmenter().segment(deco)].map(s => s.segment);
+  dzFont(g, 54); g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
+  const spots = tall ? [[120, 400], [950, 330], [100, 1000], [990, 1090], [130, 1550], [960, 1580]] : [[90, 330], [930, 110], [950, 640], [80, 800], [1840, 100], [1780, 990]];
+  spots.forEach(([x, y], i) => g.fillText(marks[i % marks.length], x, y));
+  g.strokeStyle = dzGold(g, W, H); g.lineWidth = 18; g.beginPath(); g.roundRect(22, 22, W - 44, H - 44, 36); g.stroke(); g.lineWidth = 3; g.beginPath(); g.roundRect(46, 46, W - 92, H - 92, 24); g.stroke();
+  const tx = tall ? 540 : 530, lx = tall ? 290 : 250, ly = tall ? 170 : 150;
+  dzLogo(g, logo, lx, ly, 80); g.textAlign = 'left'; g.fillStyle = st.ink; dzFont(g, 68, 900); g.fillText('ARHIBU', lx + 105, ly - 2); g.fillStyle = st.acc; g.fillText('Market', lx + 105, ly + 68);
+  g.textAlign = 'center'; g.fillStyle = st.ink;
+  let y = dzWrap(g, title, tx, tall ? 390 : 360, tall ? 920 : 860, tall ? 104 : 96, 2, 900);
+  g.fillStyle = st.acc; y = dzWrap(g, sub, tx, y + 20, tall ? 880 : 840, tall ? 52 : 46, 3, 700);
+  const P = tall ? { x: 100, y: Math.max(y + 10, 740), w: 880, b: 1520 } : { x: 1040, y: 80, w: 800, b: 920 };
+  P.h = P.b - P.y;
+  g.shadowColor = '#0006'; g.shadowBlur = 45; g.shadowOffsetY = 20; dzBox(g, P.x, P.y, P.w, P.h, 44, '#fff'); g.shadowColor = 'transparent';
+  if (dz.photo) { const k = Math.min((P.w - 50) / dz.photo.width, (P.h - 50) / dz.photo.height), w = dz.photo.width * k, h = dz.photo.height * k; g.drawImage(dz.photo, P.x + P.w / 2 - w / 2, P.y + P.h / 2 - h / 2, w, h); }
+  else { g.fillStyle = '#000'; g.textBaseline = 'middle'; dzFont(g, Math.min(P.h * .6, 430)); g.fillText(icon, P.x + P.w / 2, P.y + P.h / 2); g.textBaseline = 'alphabetic'; }
+  const by = tall ? 1580 : 790;
+  dzBox(g, tx - 320, by, 640, 112, 56, st.acc); g.fillStyle = '#10204a'; dzFit(g, cta, tx, by + 73, 570, 52, 900);
+  const s = D.settings || {}, user = (String(s.telegram || 'ARHIBUSHOP').match(/[A-Za-z0-9_]+(?=\/?$)/) || ['ARHIBUSHOP'])[0];
+  g.fillStyle = st.ink;
+  dzFit(g, `📞 ${dzNum(s.whatsapp || '0983474897')}   ✈️ @${user}`, tall ? 540 : 960, tall ? 1780 : 985, W - 140, 46);
+  dzFit(g, dzSite().replace(/^https?:\/\/|\/$/g, ''), tall ? 540 : 960, tall ? 1845 : 1032, W - 160, 34, 600);
+}
+// ቢዝነስ ካርድ 3.5×2 ኢንች (1050×600, 300dpi)
+function dzCard(cv, logo, side) {
+  const W = cv.width = 1050, H = cv.height = 600, g = cv.getContext('2d'), k = dz.card, w = dz.who;
+  const st = [{ bg: ['#ffffff', '#eef4ff'], ink: '#062a78', acc: '#ff7a00' }, { bg: ['#031c55', '#0757d8'], ink: '#fff', acc: '#ffc928' },
+    { bg: ['#07070a', '#232330'], ink: '#fff', acc: '#e8c45a' }, { bg: ['#ffffff', '#ffffff'], ink: '#10204a', acc: '#0757d8' }, { bg: ['#4a0410', '#c8102e'], ink: '#fff', acc: '#ffd34d' }][k];
+  g.textBaseline = 'alphabetic'; g.fillStyle = dzGrad(g, W, H, st.bg); g.fillRect(0, 0, W, H);
+  const frame = () => { g.strokeStyle = dzGold(g, W, H); g.lineWidth = 8; g.beginPath(); g.roundRect(22, 22, W - 44, H - 44, 18); g.stroke(); };
+  if (k === 0 || k === 2) frame();
+  if (k === 1) { g.fillStyle = st.acc; g.beginPath(); g.moveTo(0, 578); g.bezierCurveTo(300, 550, 700, 620, 1050, 520); g.lineTo(1050, 600); g.lineTo(0, 600); g.fill(); g.fillStyle = '#ffffff22'; g.beginPath(); g.moveTo(0, 562); g.bezierCurveTo(300, 530, 700, 600, 1050, 490); g.lineTo(1050, 600); g.lineTo(0, 600); g.fill(); }
+  if (k === 3 && !side) { g.fillStyle = dzGrad(g, 340, H, ['#031c55', '#0757d8']); g.fillRect(0, 0, 340, H); g.fillStyle = '#ff7a00'; g.fillRect(340, 0, 14, H); }
+  if (k === 4) { g.fillStyle = '#ffffff16'; for (const [x, y, r] of [[1000, 60, 220], [940, 40, 130]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.fillStyle = st.acc; g.fillRect(0, 0, 22, H); }
+  if (side) { // ጀርባ
+    g.textAlign = 'center'; dzLogo(g, logo, 270, 210, 115); g.fillStyle = st.ink; dzFit(g, 'ARHIBU', 270, 405, 430, 74, 900); g.fillStyle = st.acc; dzFit(g, 'Market', 270, 475, 430, 74, 900);
+    dzQR(g, dzSite(), 620, 125, 300); g.fillStyle = st.ink; dzFit(g, 'ስካን አድርገው ይዘዙ', 770, 500, 420, 34);
+    return;
+  }
+  const side3 = k === 3, x = side3 ? 400 : 70, max = side3 ? 600 : 620;
+  if (side3) { dzLogo(g, logo, 170, 220, 105); g.textAlign = 'center'; g.fillStyle = '#fff'; dzFit(g, 'ARHIBU', 170, 400, 300, 54, 900); g.fillStyle = '#ffc928'; dzFit(g, 'Market', 170, 460, 300, 54, 900); }
+  else { dzLogo(g, logo, 905, 150, 88); g.textAlign = 'left'; g.fillStyle = st.ink; dzFont(g, 44, 900); g.fillText('ARHIBU', x, 100); const m = g.measureText('ARHIBU ').width; g.fillStyle = st.acc; g.fillText('Market', x + m, 100); }
+  g.textAlign = 'left'; g.fillStyle = st.ink; dzFit(g, w.name, x, side3 ? 120 : 215, max, 62, 900);
+  g.fillStyle = st.acc; dzFit(g, w.title, x, side3 ? 172 : 265, max, 34, 700);
+  g.fillRect(x, side3 ? 200 : 292, 130, 7);
+  g.fillStyle = st.ink;
+  const lines = [w.phone && '📞  ' + dzNum(w.phone), w.phone && '💬  WhatsApp: ' + dzNum(w.phone), w.telegram && '✈️  @' + w.telegram.replace(/^@/, ''), w.address && '📍  ' + w.address].filter(Boolean);
+  lines.forEach((l, i) => dzFit(g, l, x, (side3 ? 285 : 365) + i * 55, side3 ? 600 : 800, 33, 600));
+}
+function dzSheet(card) { // A4 ላይ 10 ካርድ (ለህትመት)
+  const c = document.createElement('canvas'); c.width = 2480; c.height = 3508;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 10; i++) { const x = 190 + (i % 2) * 1050, y = 254 + Math.floor(i / 2) * 600; g.drawImage(card, x, y); g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(x, y, 1050, 600); }
+  return c;
+}
+function dzSave(cv, name) { cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, 'image/png'); }
+function dzPick(ad) { dz.ad = ad; const a = DZ_ADS[ad]; dz.theme = a[6]; dz.text = [a[3], a[4], a[5]]; }
+V.design = () => {
+  if (!dz.text) dzPick(0);
+  if (!dz.who) { const s = D.settings || {}; dz.who = { name: 'ስምዎ', title: 'ሥራ አስኪያጅ', phone: s.whatsapp || '0983474897', telegram: 'ARHIBUSHOP', address: 'አዲስ አበባ' }; try { Object.assign(dz.who, JSON.parse(localStorage.getItem('dzwho') || '{}')); } catch {} }
+  setTimeout(dzUI);
+  return '<div id="dz"></div>';
+};
+async function dzUI() {
+  const root = $('#dz'); if (!root) return;
+  const card = dz.mode === 'card', btn = (attr, on, label) => `<button type="button" class="${on ? 'alt' : 'light'}" ${attr}>${label}</button>`;
+  const row = h => `<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${h}</div>`;
+  root.innerHTML = `<div class="box">${row(btn('data-dzm="story"', dz.mode === 'story', '📱 9:16 ባነር') + btn('data-dzm="wide"', dz.mode === 'wide', '🖥 16:9 ባነር') + btn('data-dzm="card"', card, '💳 ቢዝነስ ካርድ'))}
+    ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[1] + ' ' + a[0])).join('')) + '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join(''))}
+    <canvas id="dzcv" style="display:block;margin:auto;max-width:100%;max-height:70vh;border-radius:10px"></canvas>${card ? '<canvas id="dzcv2" style="display:block;margin:10px auto 0;max-width:100%;border-radius:10px"></canvas>' : ''}
+    ${card ? Object.entries({ name: 'ስም', title: 'የሥራ ድርሻ', phone: 'ስልክ', telegram: 'Telegram', address: 'አድራሻ' }).map(([k, n]) => `<label>${n}<input data-dzw="${k}" value="${esc(dz.who[k])}" maxlength="60"></label>`).join('')
+      : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120"></label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
+    ${card ? row(btn('data-dzdo="front"', 1, '⬇️ ፊት') + btn('data-dzdo="back"', 1, '⬇️ ጀርባ') + btn('data-dzdo="sheet"', 0, '🖨 A4 ፊት (10)') + btn('data-dzdo="sheet2"', 0, '🖨 A4 ጀርባ (10)'))
+      : row(btn('data-dzdo="save"', 1, '⬇️ ምስሉን አስቀምጥ') + btn('data-dzdo="post"', 0, '📢 ወደ ቻናል ላክ'))}</div>`;
+  let logo;
+  try { logo = await bitmap('logo.png'); } catch { return toast('ሎጎውን ማንበብ አልተቻለም'); }
+  const cv = $('#dzcv', root); if (!cv) return;
+  const draw = () => { if (card) { dzCard(cv, logo, 0); dzCard($('#dzcv2', root), logo, 1); } else dzBanner(cv, logo); };
+  draw();
+  root.oninput = e => {
+    const d = e.target.dataset;
+    if (d.dzw) { dz.who[d.dzw] = e.target.value; try { localStorage.setItem('dzwho', JSON.stringify(dz.who)); } catch {} draw(); }
+    if (d.dzx) { dz.text[d.dzx] = e.target.value; draw(); }
+  };
+  root.onchange = async e => { if (e.target.id !== 'dzfile' || !e.target.files[0]) return; try { dz.photo = await createImageBitmap(e.target.files[0]); dzUI(); } catch { toast('ፎቶውን ማንበብ አልተቻለም'); } };
+  root.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.dzm) dz.mode = d.dzm; else if (d.dzc) dz.card = +d.dzc; else if (d.dza) dzPick(+d.dza); else if (d.dzt) dz.theme = +d.dzt; else if (d.dzdo === 'nophoto') dz.photo = null;
+    else if (d.dzdo === 'save') return dzSave(cv, `arhibu-${dz.mode === 'story' ? '9x16' : '16x9'}.png`);
+    else if (d.dzdo === 'front') return dzSave(cv, 'arhibu-card-front.png');
+    else if (d.dzdo === 'back') return dzSave($('#dzcv2', root), 'arhibu-card-back.png');
+    else if (d.dzdo === 'sheet') return dzSave(dzSheet(cv), 'arhibu-cards-A4-front.png');
+    else if (d.dzdo === 'sheet2') return dzSave(dzSheet($('#dzcv2', root)), 'arhibu-cards-A4-back.png');
+    else if (d.dzdo === 'post') {
+      if (!confirm('ይህ ማስታወቂያ ወደ ቻናል ይላክ?')) return;
+      b.disabled = true; let image;
+      try {
+        const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
+        image = await upload(new File([blob], 'ad.jpg', { type: 'image/jpeg' }));
+        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${dz.text[0]}\n${dz.text[1]}\n\n${contactLines()}`, link: dzSite() }, t));
+        let res = {};
+        for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
+        if (res.status && !res.ok) { removeFiles([image]); throw new Error(res.detail || 'error'); }
+        toast(res.status ? '✅ ቻናል ላይ ተለጥፏል' : 'ተልኳል፤ ቻናሉን ይመልከቱ');
+      } catch (x) { alert('አልተላከም፦ ' + x.message); }
+      b.disabled = false; return;
+    } else return;
+    dzUI();
+  };
+}
