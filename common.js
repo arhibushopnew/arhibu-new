@@ -19,7 +19,23 @@ const THEMES = {
   sale: ['ታላቅ ቅናሽ', 'ታላቅ ቅናሽ!', ['🏷️','🔥','🎈','💥','🎈'], 1, '#fff3e6,#eef2ff']
 };
 let shownTheme;
+// አድሚን የሚመርጣቸው ፎንቶች (የተመረጠው ብቻ ይወርዳል)
+const FONTS = {
+  am: { sans: ['ዘመናዊ', 'font-am-sans.woff2'], serif: ['መጽሐፍ', 'font-am-serif.woff2'], classic: ['ባህላዊ', 'font-am-classic.woff2'] },
+  en: { modern: ['Modern (Montserrat)', 'font-en-modern.woff2'], round: ['Round (Nunito)', 'font-en-round.woff2'], elegant: ['Elegant (Playfair)', 'font-en-elegant.woff2'] } };
+function applyFonts(s) {
+  if (!$('#fontcss')) {
+    const st = document.createElement('style'); st.id = 'fontcss';
+    st.textContent = Object.entries(FONTS).flatMap(([lg, list]) => Object.entries(list).map(([k, [, file]]) =>
+      `@font-face{font-family:"ar-${lg}-${k}";src:url(${file}) format("woff2");font-weight:${k === 'classic' ? 400 : '200 900'};font-display:swap;unicode-range:${lg === 'am' ? 'U+1200-139F,U+2D80-2DDF,U+AB00-AB2F' : 'U+0000-024F,U+2000-206F,U+20AC,U+2122'}}`)).join('');
+    document.head.append(st);
+  }
+  const list = [FONTS.en[s.fontEn] && `"ar-en-${s.fontEn}"`, FONTS.am[s.fontAm] && `"ar-am-${s.fontAm}"`].filter(Boolean);
+  document.body.style.fontFamily = list.length ? [...list, 'system-ui', '"Noto Sans Ethiopic"', 'sans-serif'].join(',') : '';
+  document.body.dataset.cards = ['medium', 'large'].includes(s.cardSize) ? s.cardSize : 'small';
+}
 function applyTheme(s) {
+  applyFonts(s);
   const key = (s.theme || '') + '|' + (s.bgImage || ''); if (key === shownTheme) return; shownTheme = key;
   $('#fx')?.remove(); $('#greet')?.remove();
   const th = THEMES[s.theme], st = document.body.style;

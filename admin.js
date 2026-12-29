@@ -29,7 +29,7 @@ async function load() {
     D = await call('/all'); D.owner = me.owner;
     if (me.owner) D.devices = (await device('list')).devices;
     if (!myTabs().includes(tab)) tab = myTabs()[0];
-    draw(); watch = setTimeout(check, 15000);
+    applyFonts(D.settings || {}); draw(); watch = setTimeout(check, 15000);
   } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
 }
 const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
@@ -69,7 +69,11 @@ reviews: () => D.reviews.map(r=>`<div class="box row"><div class="grow"><span cl
 subscribers: () => `<div class="box">${D.subscribers.map(esc).join('<br>') || 'የለም'}</div>`,
 share: () => `<div class="box"><img class="qr" src="${qrData()}"><a class="btn full" href="${qrData()}" download="arhibu-qr.png">QR እንደ ምስል አስቀምጥ</a><button class="alt full" data-link>ሊንክ ቅዳ</button></div>`,
 settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<textarea name="${k}">${esc(s[k])}</textarea>`:`<input name="${k}" value="${esc(s[k])}">`}</label>`;
-  return `<form class="box" id="theme"><h3>🎄 የበዓል ገጽታ</h3><select name="theme"><option value="">ተራ (ምንም)</option>${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${k===s.theme?'selected':''}>${v[0]}</option>`).join('')}</select><button>ቀይር</button></form>
+  const sel = (k, l, o) => `<label>${l}<select name="${k}">${Object.entries(o).map(([v, n]) => `<option value="${v}" ${v === s[k] ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+  const names = g => ({ '': 'የስልኩ (መደበኛ)', ...Object.fromEntries(Object.entries(FONTS[g]).map(([k, v]) => [k, v[0]])) });
+  const look = `<form class="box" id="look"><h3>ፎንት እና የምርት ማሳያ</h3>${s.fontAm === undefined ? '<p>መጀመሪያ style.sql ያስኪዱ</p>' : `${sel('fontAm', 'የአማርኛ ፎንት', names('am'))}${sel('fontEn', 'English font', names('en'))}${sel('cardSize', 'የምርት መጠን', { small: 'ትንሽ (3 በአንድ መስመር)', medium: 'መካከለኛ (2 በአንድ መስመር)', large: 'ትልቅ (1 በአንድ መስመር)' })}
+    <p id="fontdemo" style="font-size:1.25rem">አርሂቡ ገበያ፤ ጥራት ያለው እቃ<br>ARHIBU Market 3,500</p><button class="full">አስቀምጥ</button>`}</form>`;
+  return look + `<form class="box" id="theme"><h3>🎄 የበዓል ገጽታ</h3><select name="theme"><option value="">ተራ (ምንም)</option>${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${k===s.theme?'selected':''}>${v[0]}</option>`).join('')}</select><button>ቀይር</button></form>
   <form class="box" id="background"><h3>የጀርባ ፎቶ (አማራጭ)</h3><input type="hidden" name="old" value="${esc(s.bgImage)}"><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button>${s.bgImage?' <button type="button" class="light" data-nobg>ፎቶውን አንሳ</button>':''}</form>
   <form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
   <h3>ማድረሻ</h3>${s.deliveryAreas === undefined ? '<p>መጀመሪያ location.sql ያስኪዱ</p>' : f('deliveryAreas','አካባቢና ክፍያ፤ በአንድ መስመር አንድ (ምሳሌ፦ ቦሌ=150)',1)}<h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
@@ -147,7 +151,7 @@ document.addEventListener('submit', async e => {
     else if (f.id === 'banner') await call('/banners','POST',fd);
     else if (f.id === 'logo') await call('/logo','POST',fd);
     else if (f.classList.contains('cform')) await call('/categories','POST',obj);
-    else if (f.id === 'settings') await call('/settings','PUT',obj);
+    else if (f.id === 'settings' || f.id === 'look') await call('/settings','PUT',obj);
     else if (f.id === 'password') { await call('/password','PUT',obj); token = null; }
     toast('✓'); await load();
   } catch (err) { toast(ERR[err.message] || 'ስህተት'); if (btn) btn.disabled = false; }
@@ -192,7 +196,7 @@ const CARD_STYLES = [
 const bitmap = async u => createImageBitmap(await (await fetch(u)).blob());
 function drawCard(cv, p, st, photo, logo) {
   const g = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1350;
-  const font = (px, w = 800) => { g.font = `${w} ${px}px system-ui, "Noto Sans Ethiopic", sans-serif`; };
+  const font = (px, w = 800) => { g.font = `${w} ${px}px ${document.body.style.fontFamily || 'system-ui, "Noto Sans Ethiopic", sans-serif'}`; };
   const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
   const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, st.bg[0]); bg.addColorStop(1, st.bg[1]);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -320,7 +324,7 @@ const DZ_CARDS = ['ወርቃማ', 'ሰማያዊ ሞገድ', 'ጥቁር ወርቅ
 const dz = { mode: 'story', theme: 2, ad: 0, photo: null, card: 0, side: 0, text: null, who: null };
 const dzSite = () => new URL('./', location.href).href;
 const dzNum = v => '+' + String(v).replace(/\D/g, '').replace(/^0/, '251');
-function dzFont(g, px, w = 800) { g.font = `${w} ${px}px system-ui, "Noto Sans Ethiopic", sans-serif`; }
+function dzFont(g, px, w = 800) { g.font = `${w} ${px}px ${document.body.style.fontFamily || 'system-ui, "Noto Sans Ethiopic", sans-serif'}`; }
 function dzBox(g, x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = fill; g.fill(); }
 function dzGrad(g, W, H, colors) { const x = g.createLinearGradient(0, 0, W, H); colors.forEach((c, i) => x.addColorStop(i / (colors.length - 1), c)); return x; }
 const dzGold = (g, W, H) => dzGrad(g, W, H, ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420']);
@@ -443,6 +447,7 @@ async function dzUI() {
   let logo, art;
   try { dz.art ||= await bitmap('ad-art.jpg'); art = dz.art; } catch { toast('ad-art.jpg አልተጫነም'); }
   try { logo = await bitmap('logo.png'); } catch { return toast('ሎጎውን ማንበብ አልተቻለም'); }
+  await document.fonts.ready;
   const cv = $('#dzcv', root); if (!cv) return;
   const draw = () => { if (card) { dzCard(cv, logo, 0); dzCard($('#dzcv2', root), logo, 1); } else dzBanner(cv, logo, art); };
   draw();
@@ -575,3 +580,6 @@ body.login #login h2{text-align:center}
 `;
 document.head.append(style);
 if (!token) draw();
+
+// የፎንት ምርጫ ሲቀየር ወዲያው ያሳያል
+document.addEventListener('change', e => { const f = e.target.closest('#look'); if (f) applyFonts(Object.fromEntries(new FormData(f))); });
