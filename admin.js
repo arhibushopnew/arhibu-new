@@ -86,7 +86,8 @@ V.staff = () => { loadStaff(); return '<div id="staff"><p>በመጫን ላይ…
 function draw() {
   $('#out').hidden = !token;
   $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
-    : `<div class="atabs">${myTabs().map(k=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${TABS[k]}</button>`).join('')}</div>${tab ? V[tab]() : '<p>ገና ምንም ስራ አልተፈቀደልዎትም</p>'}`;
+    : `${adminMenu()}${tab ? `<h2 class="atitle">${svg(tab)}<span>${TABS[tab]}</span></h2>${tab === 'orders' ? adminStats() : ''}${V[tab]()}` : '<p>ገና ምንም ስራ አልተፈቀደልዎትም</p>'}`;
+  document.body.classList.toggle('login', !token);
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -119,7 +120,7 @@ document.addEventListener('click', async e => {
     if (d.receipt) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(d.receipt); img.onclick = () => img.remove(); document.body.append(img); return; }
     if (d.nobg !== undefined) { await api('/api/admin/background',{method:'PUT',body:{old:D.settings.bgImage},token}); return load(); }
     if (d.dev) { await device(d.dev, d.id); return load(); }
-    if (d.tab) { tab = d.tab; edit = null; return load(); }
+    if (d.tab) { tab = d.tab; edit = null; await load(); $('.atitle')?.scrollIntoView({ behavior: 'smooth' }); return; }
     if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
     if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }
     if (d.del) { if (!confirm('ይሰረዝ?')) return; await call(d.del,'DELETE'); return load(); }
@@ -504,3 +505,73 @@ document.addEventListener('click', e => {
   if (act === 'remove' && !confirm('ሰራተኛው ይውጣ?')) return;
   loadStaff({ act, id: box.dataset.sid, perms: checked(box) });
 });
+
+// ===== የአድሚን ገጽ መልክ =====
+const SVG = {
+  orders: 'M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0', chat: 'M4 5h16v11H9l-5 4z', sell: 'M3 12V4h8l10 10-7 7zM7.5 8h.01', design: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+  devices: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', products: 'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',
+  banners: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01', categories: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', report: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
+  customers: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.6 4 6',
+  reviews: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z', subscribers: 'M3 6h18v12H3zM3 7l9 7 9-7',
+  share: 'M16 6a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M3 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M16 18a2.5 2.5 0 1 0 5 0 2.5 2.5 0 0 0-5 0M8 11l8-4M8 13l8 4',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6', staff: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.5 3.5-7 8-7s8 2.500 8 7M9 15l3 3 3-3',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6', edit: 'M4 20l4-1L19 8l-3-3L5 16z', send: 'M3 20l18-8L3 4v6l11 2-11 2z', clip: 'M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8',
+  pin: 'M12 21s-7-7-7-12a7 7 0 0 1 14 0c0 5-7 12-7 12zM12 11.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', bike: 'M5 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 16l4-7h6l4 7M9 9H6M14 5h3l1 4',
+  plus: 'M12 5v14M5 12h14', mic: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3', play: 'M7 4l13 8-13 8z', eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  cam: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z' };
+const svg = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${SVG[k] || SVG.categories}"/></svg>`;
+function adminMenu() {
+  const chats = {}; (D?.messages || []).forEach(m => chats[m.device] = !m.admin);
+  const count = { orders: (D?.orders || []).filter(o => o.status === 'pending').length, chat: Object.values(chats).filter(Boolean).length, devices: (D?.devices || []).filter(x => x.status === 'pending').length };
+  return `<nav class="amenu">${myTabs().map(k => `<button type="button" class="${k === tab ? 'on' : 'light'}" data-tab="${k}">${svg(k)}<span>${TABS[k]}</span>${count[k] ? `<em>${count[k]}</em>` : ''}</button>`).join('')}</nav>`;
+}
+function adminStats() {
+  const o = D.orders, today = new Date().toDateString();
+  const cards = [['አዲስ ትዕዛዝ', o.filter(x => x.status === 'pending').length], ['በሂደት ላይ', o.filter(x => ['confirmed', 'shipped'].includes(x.status)).length], ['የዛሬ ትዕዛዝ', o.filter(x => new Date(x.at).toDateString() === today).length]];
+  if (!D.staffPerms) cards.push(['የዛሬ ሽያጭ (ብር)', money(o.filter(x => x.status !== 'cancelled' && new Date(x.at).toDateString() === today).reduce((a, x) => a + x.total, 0))]);
+  return `<div class="stats">${cards.map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+}
+// በቁልፎች ላይ ያሉትን ኢሞጂዎች በተሳሉ አይኮኖች መተካት
+const EMO = { '🗑': 'trash', '✏️': 'edit', '📢': 'send', '📎': 'clip', '📍': 'pin', '🛵': 'bike', '➕': 'plus', '🎤': 'mic', '▶️': 'play', '👁': 'eye', '📷': 'cam' };
+new MutationObserver(() => {
+  $$('#view button').forEach(b => {
+    const t = b.firstChild; if (!t || t.nodeType !== 3) return;
+    const e = Object.keys(EMO).find(k => t.textContent.startsWith(k)); if (!e) return;
+    t.textContent = t.textContent.slice(e.length).trimStart();
+    b.insertAdjacentHTML('afterbegin', svg(EMO[e]));
+  });
+}).observe($('#view'), { childList: true, subtree: true });
+const style = document.createElement('style');
+style.textContent = `
+body{background:linear-gradient(180deg,#eef2fb,#f7f8fc) fixed;color:#101c38}
+header{background:linear-gradient(135deg,#031437,#0a3184 70%,#1455d9);border-bottom:3px solid #e8c45a;box-shadow:0 6px 24px #03143755;padding:12px 16px}
+header img{border-radius:50%;box-shadow:0 0 0 2px #e8c45a}
+main#view{max-width:760px;margin:auto;padding:12px 12px 40px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:none}
+button .ic+*,button .ic{margin-right:2px}
+.amenu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:#fff;border-radius:22px;padding:10px;box-shadow:0 10px 30px #0a318418}
+.amenu button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:10px 2px;border-radius:16px;font-size:.72rem;line-height:1.25;background:transparent!important;color:#44506b;box-shadow:none}
+.amenu .ic{width:24px;height:24px;color:#0757d8}
+.amenu button.on{background:linear-gradient(150deg,#0a3184,#1455d9)!important;color:#fff;box-shadow:0 8px 18px #0a318455}
+.amenu button.on .ic{color:#ffd45a}
+.amenu em{position:absolute;top:3px;right:10px;min-width:18px;height:18px;border-radius:9px;background:#e5231b;color:#fff;font:700 11px/18px system-ui;padding:0 4px}
+.atitle{scroll-margin-top:96px;display:flex;align-items:center;gap:10px;margin:20px 4px 10px;font-size:1.2rem}
+.atitle .ic{width:38px;height:38px;padding:8px;border-radius:12px;background:#fff;color:#0757d8;box-shadow:0 4px 12px #0a318422}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.stats div{border-radius:18px;padding:14px;color:#fff;background:linear-gradient(135deg,#0a3184,#1455d9);box-shadow:0 8px 18px #0a318433}
+.stats div:nth-child(2){background:linear-gradient(135deg,#a85b00,#f59e0b)}.stats div:nth-child(3){background:linear-gradient(135deg,#075e54,#12a67c)}.stats div:nth-child(4){background:linear-gradient(135deg,#4c1d95,#7c3aed)}
+.stats b{display:block;font-size:1.6rem}.stats span{font-size:.78rem;opacity:.9}
+#view .box{border:0;border-radius:20px;padding:16px;box-shadow:0 8px 26px #0a318414}
+#view label{font-size:.86rem;font-weight:700;color:#44506b}
+#view input:not([type=checkbox]):not([type=radio]),#view select,#view textarea{background:#f6f8fd;border:1px solid #dde3f0;border-radius:12px;font-weight:400}
+#view button:not(.amenu button){border-radius:12px}
+#view button.light:not([data-tab]){background:#eef2fb;color:#0a3184}
+#view button.alt{background:linear-gradient(135deg,#0a3184,#1455d9);color:#fff}
+#view button.danger{background:linear-gradient(135deg,#c81e16,#f0564a);color:#fff}
+#view .box.row:has(.thumb){flex-wrap:nowrap;gap:6px;padding:12px}#view .box.row:has(.thumb) button{padding:10px}
+body.login main#view{max-width:420px;padding-top:36px}
+body.login #login{padding:26px 20px;border-top:5px solid #e8c45a}
+body.login #login h2{text-align:center}
+`;
+document.head.append(style);
+if (!token) draw();
