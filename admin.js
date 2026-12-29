@@ -27,13 +27,14 @@ async function load() {
     const me = await device('register');
     if (me.status !== 'approved') return waiting(me.status);
     D = await call('/all'); D.owner = me.owner;
-    if (me.owner) D.devices = (await device('list')).devices; else if (tab === 'devices') tab = 'orders';
+    if (me.owner) D.devices = (await device('list')).devices;
+    if (!myTabs().includes(tab)) tab = myTabs()[0];
     draw(); watch = setTimeout(check, 15000);
   } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
 }
 const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
 const V = {
-orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span><button class="light" data-odel="${o.id}">🗑</button></div>
+orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length && !D.staffPerms?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span>${D.staffPerms?'':`<button class="light" data-odel="${o.id}">🗑</button>`}</div>
   ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut" style="white-space:pre-line">${esc(o.note).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</i>
   <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
   ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
@@ -42,7 +43,7 @@ orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል<
 devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
 chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
   return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
-    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b><button class="light" data-cdel="${d}">🗑</button></div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
+    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b>${D.staffPerms?'':`<button class="light" data-cdel="${d}">🗑</button>`}</div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
     <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button><div class="rec"><button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button></div></form></div>`; }).join('') || '<p>መልዕክት የለም</p>'; },
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
@@ -76,11 +77,16 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
 V.sell = () => { loadSells(); return '<div id="sells"><p>በመጫን ላይ…</p></div>'; };
-const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር'};
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር',staff:'ሰራተኞች'};
+const PERMS = { orders: 'ትዕዛዝ እና ቻት', products: 'ምርት እና ምድብ', banner: 'ባነር እና ዲዛይን', sell: 'የደንበኞች ምርት' };
+const PERM_TABS = { orders: ['orders', 'chat'], products: ['products', 'categories'], banner: ['banners', 'design'], sell: ['sell'] };
+// ዋናው አድሚን ሁሉንም ያያል፤ ሰራተኛ የተፈቀደለትን ብቻ
+const myTabs = () => D?.staffPerms ? D.staffPerms.flatMap(p => PERM_TABS[p] || []) : Object.keys(TABS).filter(k => k !== 'devices' || D.owner);
+V.staff = () => { loadStaff(); return '<div id="staff"><p>በመጫን ላይ…</p></div>'; };
 function draw() {
   $('#out').hidden = !token;
   $('#view').innerHTML = !token ? `<form class="box" id="login"><h2>አድሚን መግቢያ</h2><label>ስልክ ቁጥር<input name="phone" type="tel" required></label><label>የይለፍ ቃል${eye('password')}</label><button class="full">ግባ</button></form>`
-    : `<div class="atabs">${Object.entries(TABS).filter(([k])=>k!=='devices'||D.owner).map(([k,l])=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${l}</button>`).join('')}</div>${V[tab]()}`;
+    : `<div class="atabs">${myTabs().map(k=>`<button class="${k===tab?'':'light'}" data-tab="${k}">${TABS[k]}</button>`).join('')}</div>${tab ? V[tab]() : '<p>ገና ምንም ስራ አልተፈቀደልዎትም</p>'}`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
@@ -471,3 +477,30 @@ async function dzUI() {
     dzUI();
   };
 }
+
+// ===== ሰራተኞች =====
+let staff = [];
+const permBoxes = on => Object.entries(PERMS).map(([k, n]) => `<label style="display:block;margin:8px 0"><input type="checkbox" value="${k}" ${on.includes(k) ? 'checked' : ''}> ${n}</label>`).join('');
+const checked = box => $$('input[type=checkbox]:checked', box).map(i => i.value);
+async function loadStaff(req = { act: 'list' }) {
+  let html;
+  try {
+    const r = await asAdmin(t => rpc('staff_api', req, t));
+    staff = r.staff;
+    html = `<div class="box" id="stnew"><h3>አዲስ ሰራተኛ</h3><p class="mut">መጀመሪያ Supabase → Authentication → Add user ላይ <b>ስልኩ@arhibu.admin</b> እና የይለፍ ቃል ይፍጠሩለት።</p>
+      <label>ስም<input id="stname" maxlength="60"></label><label>ስልክ ቁጥር<input id="stphone" type="tel"></label>${permBoxes([])}<button type="button" class="full" data-st="add">ጨምር</button></div>`
+      + staff.map(x => `<div class="box" data-sid="${x.id}"><b>${esc(x.name)}</b> · ${esc(x.phone)}${permBoxes(x.perms)}<div class="row"><button type="button" class="alt" data-st="perms">ፈቃዱን አስቀምጥ</button><button type="button" class="danger" data-st="remove">አስወጣ</button></div></div>`).join('');
+  } catch (e) {
+    if (req.act !== 'list') { toast({ gone: 'መጀመሪያ Supabase ላይ ተጠቃሚውን ይፍጠሩ', used: 'ይህ የዋና አድሚን ስልክ ነው', invalid: 'ስምና ስልኩን ይፈትሹ' }[e.message] || 'ስህተት'); return; }
+    html = '<p>መጀመሪያ staff.sql ያስኪዱ</p>';
+  }
+  const el = $('#staff'); if (el) el.innerHTML = html;
+  if (req.act !== 'list') toast('✓');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-st]'); if (!b) return;
+  const act = b.dataset.st, box = b.closest('.box');
+  if (act === 'add') return loadStaff({ act, name: $('#stname').value, phone: $('#stphone').value, perms: checked(box) });
+  if (act === 'remove' && !confirm('ሰራተኛው ይውጣ?')) return;
+  loadStaff({ act, id: box.dataset.sid, perms: checked(box) });
+});
