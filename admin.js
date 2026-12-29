@@ -466,7 +466,7 @@ async function dzUI() {
       try {
         const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
         image = await upload(new File([blob], 'ad.jpg', { type: 'image/jpeg' }));
-        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${dz.text[0]}\n${dz.text[1]}\n\n${contactLines()}`, link: dzSite() }, t));
+        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${dz.text[0]}\n${dz.text[1]}\n\n${contactLines()}`, link: dzSite() + '#/p/home' }, t));
         let res = {};
         for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
         if (res.status && !res.ok) { removeFiles([image]); throw new Error(res.detail || 'error'); }

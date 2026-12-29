@@ -304,6 +304,8 @@ function account() {
 const shareView = () => `<div class="box"><h2>${t('share')}</h2><img class="qr" src="${qrData()}" alt="QR"><button class="full" data-copy="${siteUrl()}">${t('link')}</button>
 <a class="btn alt full" target="_blank" rel="noopener" href="https://t.me/share/url?url=${encodeURIComponent(siteUrl())}">Telegram</a><a class="btn full" style="background:#16a34a" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(siteUrl())}">WhatsApp</a></div>`;
 function render() {
+  // የማስታወቂያ ቁልፍ ወደ መነሻ ገጽ ይወስዳል
+  if (location.hash === '#/p/home') history.replaceState(null, '', '#/');
   const [, page = '', id] = location.hash.split('/'), s = S.settings;
   const text = (k,f) => () => `<div class="box"><h2>${t(k)}</h2><p style="white-space:pre-wrap">${esc(L(s,f+'Am',f+'En'))}</p></div>`;
   const list = (k,a) => () => head(t(k)) + grid(a());
