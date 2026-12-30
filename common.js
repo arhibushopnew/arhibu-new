@@ -34,12 +34,19 @@ function applyFonts(s) {
   document.body.style.fontFamily = list.length ? [...list, 'system-ui', '"Noto Sans Ethiopic"', 'sans-serif'].join(',') : '';
   document.body.dataset.cards = ['medium', 'large'].includes(s.cardSize) ? s.cardSize : 'small';
 }
+// የጀርባ ፎቶ ከላይ እስከ ታች (ራስጌና ግርጌ ጀርባም) ይታያል
+function setBg(url) {
+  if (url) document.body.style.setProperty('--bgimg', `url("${encodeURI(url)}")`);
+  document.body.classList.toggle('bg-custom', !!url);
+}
 function applyTheme(s) {
   applyFonts(s);
   const key = (s.theme || '') + '|' + (s.bgImage || ''); if (key === shownTheme) return; shownTheme = key;
   $('#fx')?.remove(); $('#greet')?.remove();
   const th = THEMES[s.theme], st = document.body.style;
-  st.background = s.theme === 'genna' && !s.bgImage ? '' : /^https?:\/\//.test(s.bgImage || '') ? `url("${encodeURI(s.bgImage)}") center / cover fixed` : th ? `linear-gradient(160deg,${th[4]}) fixed` : '';
+  const own = /^https?:\/\//.test(s.bgImage || '');
+  st.background = !own && th && s.theme !== 'genna' ? `linear-gradient(160deg,${th[4]}) fixed` : '';
+  setBg(own ? s.bgImage : '');
   // Christmas uses a photo-style picture (phone and computer versions) instead of emoji
   const photo = s.theme === 'genna';
   document.body.classList.toggle('bg-genna', photo && !s.bgImage);
@@ -115,9 +122,9 @@ const seconds = file => new Promise(ok => {
 async function lighten(file) {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return file;
   const img = await createImageBitmap(file).catch(() => null); if (!img) return file;
-  const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+  const k = Math.min(1, 2048 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  const out = await new Promise(ok => c.toBlob(ok, 'image/webp', .8));
+  const out = await new Promise(ok => c.toBlob(ok, 'image/webp', .92));
   return out && out.size < file.size ? out : file;
 }
 // በመቶኛ የሚቆጥር ሰሌዳ (1–100)

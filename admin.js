@@ -97,6 +97,7 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
     <p id="fontdemo" style="font-size:1.25rem">አርሂቡ ገበያ፤ ጥራት ያለው እቃ<br>ARHIBU Market 3,500</p><button class="full">አስቀምጥ</button>`}</form>`;
   return look + `<form class="box" id="theme"><h3>🎄 የበዓል ገጽታ</h3><select name="theme"><option value="">ተራ (ምንም)</option>${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${k===s.theme?'selected':''}>${v[0]}</option>`).join('')}</select><button>ቀይር</button></form>
   <form class="box" id="background"><h3>የጀርባ ፎቶ (አማራጭ)</h3><input type="hidden" name="old" value="${esc(s.bgImage)}"><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button>${s.bgImage?' <button type="button" class="light" data-nobg>ፎቶውን አንሳ</button>':''}</form>
+  <div class="box"><h3>የሱቁ ዳራ ይምረጡ</h3>${bgThumbs('data-shopbg', +(String(s.bgImage || '').match(/bg-(\d\d)\.jpg$/) || [])[1])}</div>${adminBgBox()}
   <form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
   <h3>ማድረሻ</h3>${s.deliveryAreas === undefined ? '<p>መጀመሪያ location.sql ያስኪዱ</p>' : f('deliveryAreas','አካባቢና ክፍያ፤ በአንድ መስመር አንድ (ምሳሌ፦ ቦሌ=150)',1)}<h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
@@ -343,7 +344,33 @@ const DZ_ADS = [
   ['ማድረስ', '🚚', '📦✨', 'ያሉበት ድረስ እናደርሳለን!', 'ይዘዙ፣ ይክፈሉ፣ በአድራሻዎ ይቀበሉ', 'አሁን ይዘዙ', 1],
   ['እቃዎን ይሸጡ', '🤝', '💰✨', 'እቃዎን በእኛ ይሸጡ!', 'አዲስ ወይም ያገለገለ እቃ፤ ከተሸጠው ዋጋ 20% ብቻ እንወስዳለን', 'እቃዎን ይላኩ', 0]];
 const DZ_CARDS = ['ወርቃማ', 'ሰማያዊ ሞገድ', 'ጥቁር ወርቅ', 'የጎን መስመር', 'ዘመናዊ ቀይ'];
-const dz = { mode: 'story', theme: 2, ad: 0, photo: null, card: 0, side: 0, text: null, who: null };
+const dz = { bg: 1, bgs: [], mode: 'story', theme: 2, ad: 0, photo: null, card: 0, side: 0, text: null, who: null };
+// ልዩ ልዩ ዳራዎች (bg-01.jpg … bg-16.jpg)፤ LIGHT = ነጣ ያሉት
+const BG_COUNT = 16, BG_LIGHT = [2, 3, 11, 12];
+const bgFile = n => `bg-${String(n).padStart(2, '0')}.jpg`;
+const bgThumbs = (attr, on) => `<div class="bgpick">${Array.from({ length: BG_COUNT }, (_, i) => `<button type="button" ${attr}="${i + 1}" class="${on === i + 1 ? 'on' : ''}" aria-label="ዳራ ${i + 1}" style="background:url(bg-thumbs.jpg) ${(i % 8) * 100 / 7}% ${Math.floor(i / 8) * 100}% / 800% 200%"></button>`).join('')}</div>`;
+function dzMisc(cv, logo, bg) {
+  const W = cv.width = 1080, H = cv.height = 1920, g = cv.getContext('2d'), light = BG_LIGHT.includes(dz.bg), [title, sub, cta] = dz.text;
+  const ink = light ? '#0b1f4d' : '#ffffff', acc = light ? '#8a5600' : '#ffd45a';
+  g.imageSmoothingQuality = 'high';
+  if (bg) { const k = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * k) / 2, (H - bg.height * k) / 2, bg.width * k, bg.height * k); }
+  dzLogo(g, logo, 540, 135, 100);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.shadowColor = light ? '#ffffff' : '#000000cc'; g.shadowBlur = 22;
+  g.fillStyle = ink; let y = dzWrap(g, title, 540, 960, 960, 92, 2, 900);
+  g.fillStyle = acc; y = dzWrap(g, sub, 540, y + 6, 880, 46, 3, 700);
+  g.shadowColor = 'transparent'; g.shadowBlur = 0;
+  let top = Math.max(y, 1180);
+  if (cta.trim()) { dzBox(g, 70, top, 480, 104, 52, '#ffc928'); g.fillStyle = '#10204a'; dzFit(g, cta, 310, top + 68, 420, 46, 900); top += 130; }
+  if (dz.photo) {
+    const h = Math.min(460, 1700 - top), k = Math.min(440 / dz.photo.width, (h - 40) / dz.photo.height), w = dz.photo.width * k, hh = dz.photo.height * k;
+    dzBox(g, 70, top, 480, h, 32, '#fff'); g.drawImage(dz.photo, 310 - w / 2, top + h / 2 - hh / 2, w, hh);
+  }
+  const s = D.settings || {}, user = (String(s.telegram || 'ARHIBUSHOP').match(/[A-Za-z0-9_]+(?=\/?$)/) || ['ARHIBUSHOP'])[0];
+  dzBox(g, 60, 1740, 960, 140, 34, '#031437d9'); g.fillStyle = '#fff';
+  dzFit(g, `${dzNum(s.whatsapp || '0983474897')}   ·   @${user}`, 540, 1800, 900, 44);
+  g.fillStyle = '#ffd45a'; dzFit(g, dzSite().replace(/^https?:\/\/|\/$/g, ''), 540, 1852, 900, 30, 600);
+}
 const dzSite = () => new URL('./', location.href).href;
 const dzNum = v => '+' + String(v).replace(/\D/g, '').replace(/^0/, '251');
 function dzFont(g, px, w = 800) { g.font = `${w} ${px}px ${document.body.style.fontFamily || 'system-ui, "Noto Sans Ethiopic", sans-serif'}`; }
@@ -457,10 +484,11 @@ V.design = () => {
 };
 async function dzUI() {
   const root = $('#dz'); if (!root) return;
-  const card = dz.mode === 'card', btn = (attr, on, label) => `<button type="button" class="${on ? 'alt' : 'light'}" ${attr}>${label}</button>`;
+  const card = dz.mode === 'card', misc = dz.mode === 'misc', btn = (attr, on, label) => `<button type="button" class="${on ? 'alt' : 'light'}" ${attr}>${label}</button>`;
   const row = h => `<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${h}</div>`;
-  root.innerHTML = `<div class="box">${row(btn('data-dzm="story"', dz.mode === 'story', '9:16 ባነር') + btn('data-dzm="wide"', dz.mode === 'wide', '16:9 ባነር') + btn('data-dzm="card"', card, 'ቢዝነስ ካርድ'))}
-    ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[0])).join('')) + '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join(''))}
+  root.innerHTML = `<div class="box">${row(btn('data-dzm="story"', dz.mode === 'story', '9:16 ባነር') + btn('data-dzm="wide"', dz.mode === 'wide', '16:9 ባነር') + btn('data-dzm="card"', card, 'ቢዝነስ ካርድ') + btn('data-dzm="misc"', misc, 'ልዩ ልዩ'))}
+    ${misc ? bgThumbs('data-dzb', dz.bg) : ''}
+    ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[0])).join('')) + (misc ? '' : '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join('')))}
     <canvas id="dzcv" style="display:block;margin:auto;max-width:100%;max-height:70vh;border-radius:10px"></canvas>${card ? '<canvas id="dzcv2" style="display:block;margin:10px auto 0;max-width:100%;border-radius:10px"></canvas>' : ''}
     ${card ? Object.entries({ name: 'ስም', title: 'የሥራ ድርሻ', phone: 'ስልክ', telegram: 'Telegram', address: 'አድራሻ' }).map(([k, n]) => `<label>${n}<input data-dzw="${k}" value="${esc(dz.who[k])}" maxlength="60"></label>`).join('')
       : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120"></label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
@@ -471,7 +499,10 @@ async function dzUI() {
   try { logo = await bitmap('logo.png'); } catch { return toast('ሎጎውን ማንበብ አልተቻለም'); }
   await document.fonts.ready;
   const cv = $('#dzcv', root); if (!cv) return;
-  const draw = () => { if (card) { dzCard(cv, logo, 0); dzCard($('#dzcv2', root), logo, 1); } else dzBanner(cv, logo, art); };
+  let bg;
+  if (misc) try { bg = dz.bgs[dz.bg] ||= await bitmap(bgFile(dz.bg)); } catch { toast(bgFile(dz.bg) + ' አልተጫነም'); }
+  if (!cv.isConnected) return;
+  const draw = () => { if (card) { dzCard(cv, logo, 0); dzCard($('#dzcv2', root), logo, 1); } else if (misc) dzMisc(cv, logo, bg); else dzBanner(cv, logo, art); };
   draw();
   root.oninput = e => {
     const d = e.target.dataset;
@@ -482,8 +513,8 @@ async function dzUI() {
   root.onclick = async e => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
-    if (d.dzm) dz.mode = d.dzm; else if (d.dzc) dz.card = +d.dzc; else if (d.dza) dzPick(+d.dza); else if (d.dzt) dz.theme = +d.dzt; else if (d.dzdo === 'nophoto') dz.photo = null;
-    else if (d.dzdo === 'save') return dzSave(cv, `arhibu-${dz.mode === 'story' ? '9x16' : '16x9'}.png`);
+    if (d.dzm) dz.mode = d.dzm; else if (d.dzc) dz.card = +d.dzc; else if (d.dza) dzPick(+d.dza); else if (d.dzt) dz.theme = +d.dzt; else if (d.dzb) dz.bg = +d.dzb; else if (d.dzdo === 'nophoto') dz.photo = null;
+    else if (d.dzdo === 'save') return dzSave(cv, `arhibu-${dz.mode === 'wide' ? '16x9' : '9x16'}.png`);
     else if (d.dzdo === 'front') return dzSave(cv, 'arhibu-card-front.png');
     else if (d.dzdo === 'back') return dzSave($('#dzcv2', root), 'arhibu-card-back.png');
     else if (d.dzdo === 'sheet') return dzSave(dzSheet(cv), 'arhibu-cards-A4-front.png');
@@ -664,7 +695,7 @@ async function loadWork() {
   const el = $('#work'); if (el) el.innerHTML = html;
 }
 V.work = () => { loadWork(); return '<div id="work"><p>በመጫን ላይ…</p></div>'; };
-V.me = () => `<form class="box" id="password"><h3>የይለፍ ቃሌን ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button class="full">ቀይር</button></form>`;
+V.me = () => `<form class="box" id="password"><h3>የይለፍ ቃሌን ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button class="full">ቀይር</button></form>${adminBgBox()}`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-days]'); if (b) { workDays = b.dataset.days; loadWork(); } });
 style.textContent += `
 .hist h4{margin:10px 0 2px;font-size:.78rem;color:#0a3184;background:#eef2fb;border-radius:8px;padding:3px 8px}.hist{margin-top:8px}.hist div{padding:6px 0;border-bottom:1px solid #0a318412;font-size:.8rem;overflow-wrap:anywhere}.hist span{display:block;font-size:.68rem;color:#7a869f}
@@ -681,3 +712,18 @@ document.addEventListener('click', async e => {
   try { await asAdmin(t => rpc('staff_pass', { id: b.dataset.newpass, password: input.value }, t)); input.value = ''; toast('✓ ተቀይሯል፤ ለሰራተኛው ይንገሩ'); }
   catch (err) { toast(err.message === 'invalid' ? 'የይለፍ ቃሉን ይፈትሹ' : 'መጀመሪያ activity.sql ያስኪዱ'); }
 });
+
+// የአድሚን ዳራ፦ በዚህ ስልክ ብቻ ይቀመጣል
+const adminBg = () => get('adbg', 0);
+const adminBgBox = () => `<div class="box"><h3>የአድሚን ዳራ (ለዚህ ስልክ)</h3>${bgThumbs('data-adbg', adminBg())}<button type="button" class="light full" data-adbg="0">ተራ ዳራ</button></div>`;
+const showAdminBg = () => setBg(adminBg() ? new URL(bgFile(adminBg()), location.href).href : '');
+showAdminBg();
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-adbg],[data-shopbg]'); if (!b) return;
+  if (b.dataset.adbg !== undefined) { put('adbg', +b.dataset.adbg); showAdminBg(); return draw(); }
+  try { await call('/settings', 'PUT', { bgImage: new URL(bgFile(+b.dataset.shopbg), location.href).href }); toast('✓ የሱቁ ዳራ ተቀይሯል'); await load(); }
+  catch (err) { toast(ERR[err.message] || 'ስህተት'); }
+});
+style.textContent += `
+body.bg-custom .atitle{background:#ffffffe6;border-radius:14px;padding:6px 10px}
+`;

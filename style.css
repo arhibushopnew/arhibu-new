@@ -216,3 +216,15 @@ nav#tabs{padding-top:5px;padding-bottom:5px}nav#tabs a{font-size:.68rem}
 .offline h2{margin:14px 0 2px;font-size:1.15rem}.offline p{margin:6px 0;font-size:.9rem;color:#5d6880}.offline .en{font-weight:700}
 .offline button{margin-top:10px;width:100%}
 .netbar{position:fixed;left:0;right:0;top:0;z-index:100;background:#c81e16;color:#fff;text-align:center;font-size:.8rem;padding:5px}
+
+/* ዳራ ፎቶ፦ ከራስጌ እስከ ግርጌ ይታያል */
+body.bg-custom::before{content:"";position:fixed;z-index:-1;top:0;left:0;right:0;height:100vh;height:100lvh;background:var(--bgimg) center/cover no-repeat}
+body.bg-custom header{background:rgba(3,20,55,.45)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none}
+body.bg-custom header#top .menu{background:transparent!important}
+body.bg-custom footer{background:rgba(3,20,55,.55)!important}
+body.bg-custom nav#tabs{background:rgba(255,255,255,.9)!important}
+body.bg-custom .head,body.bg-custom main>h2{background:#ffffffe6;border-radius:12px;padding:4px 12px}
+footer img{border-radius:50%}
+.bgpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.bgpick button{aspect-ratio:9/16;padding:0;border:2px solid transparent;border-radius:10px;min-width:0}
+.bgpick button.on{border-color:#ffc928;box-shadow:0 0 0 2px #0757d8}
