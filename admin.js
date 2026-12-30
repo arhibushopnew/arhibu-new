@@ -103,11 +103,11 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
 V.sell = () => { loadSells(); return '<div id="sells"><p>በመጫን ላይ…</p></div>'; };
-const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር',staff:'ሰራተኞች',work:'የሰራተኛ ስራ'};
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር',staff:'ሰራተኞች',work:'የሰራተኛ ስራ',me:'የይለፍ ቃሌ'};
 const PERMS = { orders: 'ትዕዛዝ እና ቻት', products: 'ምርት እና ምድብ', banner: 'ባነር እና ዲዛይን', sell: 'የደንበኞች ምርት' };
 const PERM_TABS = { orders: ['orders', 'chat'], products: ['products', 'categories'], banner: ['banners', 'design'], sell: ['sell'] };
 // ዋናው አድሚን ሁሉንም ያያል፤ ሰራተኛ የተፈቀደለትን ብቻ
-const myTabs = () => D?.staffPerms ? D.staffPerms.flatMap(p => PERM_TABS[p] || []) : Object.keys(TABS).filter(k => k !== 'devices' || D.owner);
+const myTabs = () => D?.staffPerms ? [...D.staffPerms.flatMap(p => PERM_TABS[p] || []), 'me'] : Object.keys(TABS).filter(k => k !== 'me' && (k !== 'devices' || D.owner));
 V.staff = () => { loadStaff(); return '<div id="staff"><p>በመጫን ላይ…</p></div>'; };
 function draw() {
   $('#out').hidden = !token;
@@ -174,7 +174,7 @@ document.addEventListener('submit', async e => {
     else if (f.id === 'logo') await call('/logo','POST',fd);
     else if (f.classList.contains('cform')) await call('/categories','POST',obj);
     else if (f.id === 'settings' || f.id === 'look') await call('/settings','PUT',obj);
-    else if (f.id === 'password') { await call('/password','PUT',obj); token = null; }
+    else if (f.id === 'password') { await call('/password','PUT',obj); token = null; ss.clear(); toast('ተቀይሯል፤ በአዲሱ ይግቡ'); return draw(); }
     toast('✓'); await load();
   } catch (err) { toast(ERR[err.message] || 'ስህተት'); if (btn) btn.disabled = false; }
 });
@@ -517,7 +517,7 @@ async function loadStaff(req = { act: 'list' }) {
     staff = r.staff;
     html = `<div class="box" id="stnew"><h3>አዲስ ሰራተኛ</h3><p class="mut">መጀመሪያ Supabase → Authentication → Add user ላይ <b>ስልኩ@arhibu.admin</b> እና የይለፍ ቃል ይፍጠሩለት።</p>
       <label>ስም<input id="stname" maxlength="60"></label><label>ስልክ ቁጥር<input id="stphone" type="tel"></label>${permBoxes([])}<button type="button" class="full" data-st="add">ጨምር</button></div>`
-      + staff.map(x => `<div class="box" data-sid="${x.id}"><b>${esc(x.name)}</b> · ${esc(x.phone)}${permBoxes(x.perms)}<div class="row"><button type="button" class="alt" data-st="perms">ፈቃዱን አስቀምጥ</button><button type="button" class="danger" data-st="remove">አስወጣ</button></div></div>`).join('');
+      + staff.map(x => `<div class="box" data-sid="${x.id}"><b>${esc(x.name)}</b> · ${esc(x.phone)}${permBoxes(x.perms)}<label>አዲስ የይለፍ ቃል ስጠው (ቢያንስ 8)<div class="row"><input class="grow" type="password" autocomplete="new-password"><button type="button" class="light eye">👁</button></div></label><button type="button" class="light full" data-newpass="${x.id}">የይለፍ ቃሉን ቀይር</button><div class="row"><button type="button" class="alt" data-st="perms">ፈቃዱን አስቀምጥ</button><button type="button" class="danger" data-st="remove">አስወጣ</button></div></div>`).join('');
   } catch (e) {
     if (req.act !== 'list') { toast({ gone: 'መጀመሪያ Supabase ላይ ተጠቃሚውን ይፍጠሩ', used: 'ይህ የዋና አድሚን ስልክ ነው', invalid: 'ስምና ስልኩን ይፈትሹ' }[e.message] || 'ስህተት'); return; }
     html = '<p>መጀመሪያ staff.sql ያስኪዱ</p>';
@@ -534,7 +534,7 @@ document.addEventListener('click', e => {
 });
 
 // ===== የአድሚን ገጽ መልክ =====
-const SVG = { work: 'M8 4h8v3H8zM6 5H5v16h14V5h-1M8 12l2 2 4-4M8 18h8',
+const SVG = { me: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14.500v2.500', work: 'M8 4h8v3H8zM6 5H5v16h14V5h-1M8 12l2 2 4-4M8 18h8',
   orders: 'M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0', chat: 'M4 5h16v11H9l-5 4z', sell: 'M3 12V4h8l10 10-7 7zM7.5 8h.01', design: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
   devices: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', products: 'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',
   banners: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01', categories: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', report: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
@@ -624,7 +624,7 @@ document.addEventListener('change', e => { const f = e.target.closest('#look'); 
 function note(kind, label) { asAdmin(t => rpc('staff_log', { act: 'note', kind, label }, t)).catch(() => {}); }
 const ACTS = { sold: 'ሸጠ (ደረሰ)', order: 'ትዕዛዝ አዘመነ', order_del: 'ትዕዛዝ ሰረዘ', product_add: 'ምርት ጨመረ', product_edit: 'ምርት አስተካከለ', product_del: 'ምርት ሰረዘ',
   banner_add: 'ባነር ጫነ', banner_edit: 'ባነር አስተካከለ', banner_del: 'ባነር ሰረዘ', design: 'ዲዛይን ሰራ', channel: 'ቻናል ላይ ለጠፈ', chat: 'ቻት መለሰ',
-  category: 'ምድብ', listing: 'የደንበኛ ምርት ወሰነ', listing_del: 'የደንበኛ ምርት ሰረዘ', settings: 'ቅንብር' };
+  category: 'ምድብ', password: 'የይለፍ ቃል ቀየረ', listing: 'የደንበኛ ምርት ወሰነ', listing_del: 'የደንበኛ ምርት ሰረዘ', settings: 'ቅንብር' };
 // ነጥብ፦ ሽያጭ 10፣ ምርት/ባነር/ዲዛይን/ቻናል 3፣ የደንበኛ ምርት 2፣ ትዕዛዝ ማዘመንና ቻት 1
 const POINTS = { sold: 10, product_add: 3, banner_add: 3, design: 3, channel: 3, listing: 2, order: 1, chat: 1 };
 let workDays = '30';
@@ -644,7 +644,8 @@ function score(rows) {
   return s;
 }
 const nice = l => l.replace(/(\w+)\/(\w+)$/, (m, s, y) => ST[s] ? ST[s] + ' · ' + PY[y] : m).replace(/ · listed$/, ' · ተቀበለ').replace(/ · rejected$/, ' · ውድቅ አደረገ');
-const acts = rows => rows.slice(0, 100).map(r => `<div><span>${dt(r.at)}</span><b>${ACTS[r.act] || r.act}</b> ${esc(nice(r.label))}${r.amount ? ` · ${money(r.amount)} ብር` : ''}</div>`).join('') || '<p class="mut">ምንም የለም</p>';
+const day = ms => new Date(ms).toLocaleDateString();
+const acts = (rows, who) => rows.slice(0, 200).map((r, i, a) => `${i && day(a[i - 1].at) === day(r.at) ? '' : `<h4>${day(r.at)}</h4>`}<div><span>${new Date(r.at).toLocaleTimeString()}${who ? ' · ' + esc(r.name) : ''}</span><b>${ACTS[r.act] || r.act}</b> ${esc(nice(r.label))}${r.amount ? ` · ${money(r.amount)} ብር` : ''}</div>`).join('') || '<p class="mut">ምንም የለም</p>';
 async function loadWork() {
   let html;
   try {
@@ -654,6 +655,7 @@ async function loadWork() {
     const list = people.map(p => { const rows = r.rows.filter(x => x.uid === p.id); return { ...p, rows, ...score(rows) }; }).sort((a, b) => b.points - a.points);
     const boss = r.rows.filter(x => x.name === 'ዋና አድሚን');
     html = `<div class="row chips">${[['1', 'ዛሬ'], ['7', '7 ቀን'], ['30', '30 ቀን'], ['0', 'ሁሉም']].map(([v, n]) => `<button type="button" class="${v === workDays ? 'alt' : 'light'} grow" data-days="${v}">${n}</button>`).join('')}</div>`
+      + `<details class="box fold" ${fold('w:all')}><summary><div class="grow"><b>ሁሉም ለውጦች</b><span>${r.rows.length} · በቀንና በሰዓት</span></div></summary><div class="body hist">${acts(r.rows, true)}</div></details>`
       + (list.map((x, i) => { const rank = x.points ? list.findIndex(y => y.points === x.points) + 1 : 0;
         return `<details class="box fold" ${fold('w:' + x.id)}><summary><i class="rank r${rank}">${rank || '–'}</i><div class="grow"><b>${esc(x.name)}</b><span>ሽያጭ ${x.sold} · ምርት ${x.product_add} · ባነር ${x.banner} · ቻት ${x.chat}</span></div><div class="end"><b>${x.points} ነጥብ</b><span>${money(x.money)} ብር</span></div></summary><div class="body hist">${acts(x.rows)}</div></details>`; }).join('') || '<p>ገና ሰራተኛ የለም</p>')
       + `<details class="box fold" ${fold('w:boss')}><summary><div class="grow"><b>ዋና አድሚን</b><span>${boss.length} ስራዎች</span></div></summary><div class="body hist">${acts(boss)}</div></details>`
@@ -662,10 +664,20 @@ async function loadWork() {
   const el = $('#work'); if (el) el.innerHTML = html;
 }
 V.work = () => { loadWork(); return '<div id="work"><p>በመጫን ላይ…</p></div>'; };
+V.me = () => `<form class="box" id="password"><h3>የይለፍ ቃሌን ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button class="full">ቀይር</button></form>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-days]'); if (b) { workDays = b.dataset.days; loadWork(); } });
 style.textContent += `
-.hist{margin-top:8px}.hist div{padding:6px 0;border-bottom:1px solid #0a318412;font-size:.8rem;overflow-wrap:anywhere}.hist span{display:block;font-size:.68rem;color:#7a869f}
+.hist h4{margin:10px 0 2px;font-size:.78rem;color:#0a3184;background:#eef2fb;border-radius:8px;padding:3px 8px}.hist{margin-top:8px}.hist div{padding:6px 0;border-bottom:1px solid #0a318412;font-size:.8rem;overflow-wrap:anywhere}.hist span{display:block;font-size:.68rem;color:#7a869f}
 .chips{gap:6px;margin-bottom:8px}.chips button{padding:8px 4px;font-size:.8rem}
 .rank{width:30px;height:30px;border-radius:50%;background:#eef2fb;color:#0a3184;font:800 .85rem/30px system-ui;text-align:center;flex:none}
 .rank.r1{background:linear-gradient(135deg,#ffd45a,#c99a1e);color:#3d2b00}.rank.r2{background:linear-gradient(135deg,#e5e9f2,#aab3c5)}.rank.r3{background:linear-gradient(135deg,#eab894,#b9764a);color:#fff}
 `;
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-newpass]'); if (!b) return;
+  const input = b.closest('.box').querySelector('input:not([type=checkbox])');
+  if (input.value.length < 8) return toast('ቢያንስ 8 ፊደል ወይም ቁጥር');
+  if (!confirm('የዚህ ሰራተኛ የይለፍ ቃል ይቀየር?')) return;
+  try { await asAdmin(t => rpc('staff_pass', { id: b.dataset.newpass, password: input.value }, t)); input.value = ''; toast('✓ ተቀይሯል፤ ለሰራተኛው ይንገሩ'); }
+  catch (err) { toast(err.message === 'invalid' ? 'የይለፍ ቃሉን ይፈትሹ' : 'መጀመሪያ activity.sql ያስኪዱ'); }
+});
