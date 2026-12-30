@@ -209,3 +209,10 @@ nav#tabs{padding-top:5px;padding-bottom:5px}nav#tabs a{font-size:.68rem}
 #fab{width:46px;height:46px;right:12px;bottom:80px}#fab svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .head h2{font-size:1.05rem!important}.tile{border-radius:16px}
 @media(min-width:800px){.pd{max-width:640px;margin:auto}#fab{bottom:24px}}
+
+/* ኢንተርኔት ሲቋረጥ */
+.offline{max-width:340px;margin:12vh auto;text-align:center;background:#fff;border-radius:22px;padding:28px 20px;box-shadow:0 10px 30px #0a318418;color:#101c38}
+.offline svg{width:68px;height:68px;padding:14px;border-radius:50%;background:#eef2fb;fill:none;stroke:#0a3184;stroke-width:1.8;stroke-linecap:round}
+.offline h2{margin:14px 0 2px;font-size:1.15rem}.offline p{margin:6px 0;font-size:.9rem;color:#5d6880}.offline .en{font-weight:700}
+.offline button{margin-top:10px;width:100%}
+.netbar{position:fixed;left:0;right:0;top:0;z-index:100;background:#c81e16;color:#fff;text-align:center;font-size:.8rem;padding:5px}

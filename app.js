@@ -420,5 +420,5 @@ async function follow(who) {
 }
 async function load(draw = true) { S = await api('/api/shop'); if (draw) render(); }
 addEventListener('hashchange', () => { render(); scrollTo(0,0); });
-load().catch(() => $('#view').textContent = CONFIG.url.includes('YOUR-') ? '⚠ docs/config.js ውስጥ የ Supabase URL እና ቁልፍ ያስገቡ' : '⚠ ከአገልጋዩ ጋር መገናኘት አልተቻለም');
+load().catch(() => CONFIG.url.includes('YOUR-') ? $('#view').textContent = '⚠ docs/config.js ውስጥ የ Supabase URL እና ቁልፍ ያስገቡ' : offlineScreen(load));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});

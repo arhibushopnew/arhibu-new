@@ -1,4 +1,21 @@
 let token, D, tab = 'orders', edit = null;
+// የተከፈቱ ትዕዛዞችና ቻቶች ገጹ ሲታደስ ተከፍተው ይቆያሉ
+const opened = new Set();
+const fold = k => `data-fold="${k}" ${opened.has(k) ? 'open' : ''}`;
+document.addEventListener('toggle', e => { const k = e.target.dataset?.fold; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);
+// "ባክ" ከአድሚን ሳያስወጣ ወደ ቀደመው ክፍል ይመልሳል
+let guarded = false, leaving = 0;
+function guard() { if (guarded || !token) return; guarded = true; history.replaceState({ root: 1 }, ''); history.pushState({ tab }, ''); }
+document.addEventListener('click', () => { if (token) { ss.touch(); guard(); } }, true);
+addEventListener('popstate', e => {
+  if (!guarded) return;
+  const over = $('.viewer, .cardmodal');
+  if (over) { over.remove(); return history.pushState({ tab }, ''); }
+  if (e.state?.tab) { if (token && D && myTabs().includes(e.state.tab)) { tab = e.state.tab; edit = null; draw(); scrollTo(0, 0); } return; }
+  // መጀመሪያው ላይ፦ ሁለት ጊዜ በፍጥነት ካልተነካ አይወጣም
+  if (!token || Date.now() - leaving < 2500) { guarded = false; return history.back(); }
+  leaving = Date.now(); toast('ለመውጣት "ባክ" ደግመው ይንኩ'); history.pushState({ tab }, '');
+});
 token = ss.get('adm');
 const ST = {pending:'በመጠባበቅ',confirmed:'ተረጋግጧል',shipped:'ተልኳል',delivered:'ደርሷል',cancelled:'ተሰርዟል'};
 const PY = {unpaid:'አልተከፈለም',deposit_paid:'ቀብድ ተከፍሏል',paid:'ተከፍሏል',refunded:'ተመላሽ'};
@@ -30,21 +47,22 @@ async function load() {
     if (me.owner) D.devices = (await device('list')).devices;
     if (!myTabs().includes(tab)) tab = myTabs()[0];
     applyFonts(D.settings || {}); draw(); watch = setTimeout(check, 15000);
-  } catch (e) { if (e.status === 401) { token = null; draw(); } else toast('ስህተት'); }
+  } catch (e) { if (e.status === 401) { token = null; draw(); } else if (!D) offlineScreen(load); else toast('ስህተት'); }
 }
 const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
 const V = {
-orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length && !D.staffPerms?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><div class="row"><b class="grow">${esc(o.code)}</b><span class="mut">${new Date(o.at).toLocaleString()}</span>${D.staffPerms?'':`<button class="light" data-odel="${o.id}">🗑</button>`}</div>
+orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length && !D.staffPerms?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<details class="box fold ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}" ${fold('o:'+o.id)}><summary><div class="grow"><b>${esc(o.code)}</b><span>${esc(o.name)} · ${new Date(o.at).toLocaleDateString()}</span></div><div class="end"><b>${money(o.total)} ብር</b><span>${ST[o.status]}</span></div></summary><div class="body"><div class="row"><span class="mut grow">${new Date(o.at).toLocaleString()}</span>${D.staffPerms?'':`<button class="light" data-odel="${o.id}">🗑</button>`}</div>
   ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut" style="white-space:pre-line">${esc(o.note).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</i>
   <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
   ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
   ${['delivered','cancelled'].includes(o.status)?'':`<br><button class="light full" data-live="${o.id}">🛵 የአድራሽ ሊንክ</button><button class="light full" data-where="${o.id}">📍 አድራሹ የት ነው?</button>`}
-  <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div>`).join('') || '<p>ትዕዛዝ የለም</p>'),
+  <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div></details>`).join('') || '<p>ትዕዛዝ የለም</p>'),
 devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
 chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
   return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
-    return `<div class="box"><div class="row"><b class="grow">${who?esc(who.name)+' · '+esc(who.phone):'ያልተመዘገበ ደንበኛ'}</b>${D.staffPerms?'':`<button class="light" data-cdel="${d}">🗑</button>`}</div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
-    <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button><div class="rec"><button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button></div></form></div>`; }).join('') || '<p>መልዕክት የለም</p>'; },
+    const last = a.at(-1), preview = last.text.replace(/\[photo:[^\]]*\]/g, 'ፎቶ').replace(/\[a?voice:[^\]]*\]/g, 'ድምፅ');
+    return `<details class="box fold chat" ${fold('c:'+d)}><summary><div class="grow"><b>${who?esc(who.name):'ያልተመዘገበ ደንበኛ'}</b><span>${esc(preview)}</span></div><div class="end"><span>${new Date(last.at).toLocaleDateString()}</span>${last.admin?'':'<em>አዲስ</em>'}</div></summary><div class="body"><div class="row"><span class="mut grow">${who?esc(who.phone):''}</span>${D.staffPerms?'':`<button class="light" data-cdel="${d}">🗑</button>`}</div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
+    <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button><div class="rec"><button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button></div></form></div></details>`; }).join('') || '<p>መልዕክት የለም</p>'; },
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
   <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
@@ -97,7 +115,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   try {
     if (b.classList.contains('eye')) { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; return; }
-    if (b.id === 'out') { token = null; try { sessionStorage.removeItem('adm'); sessionStorage.removeItem('admref'); } catch {} return draw(); }
+    if (b.id === 'out') { token = null; ss.clear(); return draw(); }
     if (d.post) return channelCard(D.products.find(x => x.id === d.post));
     if (d.where) {
       const o = D.orders.find(x => x.id === d.where), r = await rpc('live_track', { code: o.code, phone: o.phone });
@@ -124,7 +142,7 @@ document.addEventListener('click', async e => {
     if (d.receipt) { const img = new Image(); img.className = 'viewer'; img.src = await receiptUrl(d.receipt); img.onclick = () => img.remove(); document.body.append(img); return; }
     if (d.nobg !== undefined) { await api('/api/admin/background',{method:'PUT',body:{old:D.settings.bgImage},token}); return load(); }
     if (d.dev) { await device(d.dev, d.id); return load(); }
-    if (d.tab) { tab = d.tab; edit = null; await load(); $('.atitle')?.scrollIntoView({ behavior: 'smooth' }); return; }
+    if (d.tab) { if (d.tab !== tab) { guard(); history.pushState({ tab: d.tab }, ''); } tab = d.tab; edit = null; await load(); $('.atitle')?.scrollIntoView({ behavior: 'smooth' }); return; }
     if (d.edit !== undefined) { edit = d.edit || null; draw(); return scrollTo(0,0); }
     if (d.link !== undefined) { await navigator.clipboard.writeText(siteUrl()); return toast('ተቀድቷል'); }
     if (d.del) { if (!confirm('ይሰረዝ?')) return; await call(d.del,'DELETE'); return load(); }
@@ -574,6 +592,20 @@ button .ic+*,button .ic{margin-right:2px}
 #view button.alt{background:linear-gradient(135deg,#0a3184,#1455d9);color:#fff}
 #view button.danger{background:linear-gradient(135deg,#c81e16,#f0564a);color:#fff}
 #view .box.row:has(.thumb){flex-wrap:nowrap;gap:6px;padding:12px}#view .box.row:has(.thumb) button{padding:10px}
+header{padding:8px 14px}header img{width:42px;height:42px}header b{font-size:1.05rem}header .ghost{padding:8px 14px;font-size:.85rem}
+.amenu{gap:4px;padding:8px;border-radius:18px}.amenu button{padding:8px 2px;gap:4px;font-size:.68rem}.amenu .ic{width:21px;height:21px}
+.atitle{margin:14px 4px 8px;font-size:1.05rem}.atitle .ic{width:32px;height:32px;padding:7px;border-radius:10px}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.stats div{border-radius:14px;padding:9px 6px;text-align:center}.stats b{font-size:1.15rem}.stats span{display:block;font-size:.62rem;line-height:1.25}
+#view .box{border-radius:16px;padding:12px;margin-bottom:8px}
+#view .box.fold{padding:0;overflow:hidden}
+.fold summary{display:flex;align-items:center;gap:10px;padding:11px 12px;list-style:none;cursor:pointer}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:'';width:7px;height:7px;border:solid #7a869f;border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;margin-top:-4px}
+.fold[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.fold summary .grow{flex:1;min-width:0}.fold summary b{display:block;font-size:.88rem}.fold summary span{display:block;font-size:.74rem;color:#5d6880;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold summary .end{text-align:right;flex:none}.fold summary em{display:inline-block;background:#e5231b;color:#fff;font:700 .65rem/1.6 system-ui;border-radius:8px;padding:0 6px}
+.fold .body{padding:8px 12px 12px;border-top:1px solid #0a318414;font-size:.86rem}
+.fold .msg{font-size:.86rem;padding:8px 10px}.fold audio{width:220px;max-width:100%;height:36px}.fold button{padding:8px 12px;font-size:.82rem}
 body.login main#view{max-width:420px;padding-top:36px}
 body.login #login{padding:26px 20px;border-top:5px solid #e8c45a}
 body.login #login h2{text-align:center}

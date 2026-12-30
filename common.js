@@ -66,7 +66,14 @@ function qrData() {
 
 // ---------- Supabase ----------
 const fail = (code, extra) => Object.assign(new Error(code), extra, { status: code === 'auth' ? 401 : 400 });
-const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} } };
+// አድሚን 12 ሰዓት ካልተጠቀመ ብቻ እንደገና ይገባል
+const IDLE = 12 * 3600e3;
+const ss = {
+  get: k => { try { if (Date.now() - localStorage.getItem('admat') > IDLE) ss.clear(); return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); ss.touch(); } catch {} },
+  touch: () => { try { localStorage.setItem('admat', Date.now()); } catch {} },
+  clear: () => { try { ['adm', 'admref', 'admat'].forEach(k => localStorage.removeItem(k)); } catch {} }
+};
 async function sb(path, { method = 'POST', body, token, raw, type, cache } = {}) {
   const k = CONFIG.key, headers = { apikey: k };
   const bearer = token || (k.startsWith('eyJ') ? k : null); if (bearer) headers.authorization = 'Bearer ' + bearer;
@@ -90,7 +97,7 @@ async function signIn(grant, body) {
 async function asAdmin(run) {
   try { return await run(ss.get('adm')); }
   catch (e) { if (e.status !== 401 || !ss.get('admref')) throw e;
-    let t; try { t = await signIn('refresh_token', { refresh_token: ss.get('admref') }); } catch { throw fail('auth'); }
+    let t; try { t = await signIn('refresh_token', { refresh_token: ss.get('admref') }); } catch (x) { if (!x.http) throw x; throw fail('auth'); }
     return run(t); }
 }
 const admin = p => asAdmin(t => rpc('admin_api', p, t));
@@ -287,3 +294,25 @@ document.addEventListener('load', function brandQr(e) {
   };
   logo.src = 'logo.png';
 }, true);
+
+// ---------- ኢንተርኔት ሲቋረጥ ----------
+const NOWIFI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.500 16.500a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.700M19 13a10 10 0 0 0-2-1.500M2 9a15 15 0 0 1 4-2.700M22 9a15 15 0 0 0-11-4M12 20h.01"/></svg>';
+function offlineScreen(retry) {
+  const v = document.querySelector('#view');
+  v.innerHTML = `<div class="offline">${NOWIFI}<h2>ኢንተርኔት ተቋርጧል</h2><p class="en">No internet access</p><p>ዳታዎን ወይም Wi-Fi ያብሩ። ሲገናኝ በራሱ ይከፈታል።</p><button type="button">እንደገና ሞክር</button></div>`;
+  let busy = false;
+  const again = async () => {
+    if (!v.querySelector('.offline')) return removeEventListener('online', again);
+    if (busy) return; busy = true;
+    try { await retry(); removeEventListener('online', again); } catch { toast('ገና አልተገናኘም'); }
+    busy = false;
+  };
+  v.querySelector('button').addEventListener('click', again);
+  addEventListener('online', again);
+}
+function netBar() {
+  let bar = document.querySelector('.netbar');
+  if (navigator.onLine) return bar?.remove();
+  if (!bar) { bar = document.createElement('div'); bar.className = 'netbar'; bar.textContent = 'ኢንተርኔት ተቋርጧል · No internet access'; document.body.append(bar); }
+}
+addEventListener('online', netBar); addEventListener('offline', netBar); netBar();
