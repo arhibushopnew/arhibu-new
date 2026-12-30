@@ -45,23 +45,27 @@ async function load() {
     if (me.status !== 'approved') return waiting(me.status);
     D = await call('/all'); D.owner = me.owner;
     if (me.owner) D.devices = (await device('list')).devices;
+    if (!D.staffPerms) D.times = await asAdmin(t => rpc('staff_log', { act: 'times' }, t)).catch(() => null);
     if (!myTabs().includes(tab)) tab = myTabs()[0];
     applyFonts(D.settings || {}); draw(); watch = setTimeout(check, 15000);
   } catch (e) { if (e.status === 401) { token = null; draw(); } else if (!D) offlineScreen(load); else toast('ስህተት'); }
 }
+const dt = ms => new Date(ms).toLocaleString();
+const when = (k, id) => D.times?.[k]?.[id] ? `<br><span class="mut">${dt(D.times[k][id])}</span>` : '';
 const eye = n => `<div class="row"><input class="grow" type="password" name="${n}" required><button type="button" class="light eye" aria-label="የይለፍ ቃል አሳይ">👁</button></div>`;
 const V = {
-orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length && !D.staffPerms?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<details class="box fold ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}" ${fold('o:'+o.id)}><summary><div class="grow"><b>${esc(o.code)}</b><span>${esc(o.name)} · ${new Date(o.at).toLocaleDateString()}</span></div><div class="end"><b>${money(o.total)} ብር</b><span>${ST[o.status]}</span></div></summary><div class="body"><div class="row"><span class="mut grow">${new Date(o.at).toLocaleString()}</span>${D.staffPerms?'':`<button class="light" data-odel="${o.id}">🗑</button>`}</div>
+orders: () => `<div class="row"><span class="key s-paid">ሙሉ ተከፍሏል</span><span class="key s-dep">ቀብድ</span><span class="key s-done">ደርሷል</span><span class="grow"></span>${D.orders.length && !D.staffPerms?'<button class="danger" data-clear>ሁሉንም ሰርዝ</button>':''}</div>` + (D.orders.map(o=>`<details class="box fold ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}" ${fold('o:'+o.id)}><summary><div class="grow"><b>${esc(o.code)}</b><span>${esc(o.name)} · ${dt(o.at)}</span></div><div class="end"><b>${money(o.total)} ብር</b><span>${ST[o.status]}</span></div></summary><div class="body"><div class="row"><span class="mut grow">${new Date(o.at).toLocaleString()}</span>${D.staffPerms?'':`<button class="light" data-odel="${o.id}">🗑</button>`}</div>
   ${esc(o.name)} · <a href="tel:${esc(o.phone)}">${esc(o.phone)}</a><br>${esc(o.address)} <i class="mut" style="white-space:pre-line">${esc(o.note).replace(/https:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}</i>
   <ul>${o.items.map(i=>`<li>${esc(i.nameAm)} × ${i.qty} @ ${money(i.price)}</li>`).join('')}</ul><b>${money(o.total)} ብር</b> · ${METHOD[o.method]} · ${o.plan==='deposit'?'ቀብድ '+money(o.due):'ሙሉ'}
   ${o.txid?`<br>Transaction ID: <b>${esc(o.txid)}</b>`:''}${o.receipt?`<br><button class="alt" data-receipt="${esc(o.receipt)}">📎 Screenshot አሳይ</button>`:''}
+  ${o.history?`<div class="hist">${o.history.map(h=>`<div><span>${dt(h.at)}</span><b>${ST[h.status]} · ${PY[h.payment]}</b></div>`).join('')}</div>`:''}
   ${['delivered','cancelled'].includes(o.status)?'':`<br><button class="light full" data-live="${o.id}">🛵 የአድራሽ ሊንክ</button><button class="light full" data-where="${o.id}">📍 አድራሹ የት ነው?</button>`}
   <div class="row"><label class="grow">ሁኔታ<select data-order="${o.id}" data-k="status">${opts(ST,o.status)}</select></label><label class="grow">ክፍያ<select data-order="${o.id}" data-k="payment">${opts(PY,o.payment)}</select></label></div></div></details>`).join('') || '<p>ትዕዛዝ የለም</p>'),
 devices: () => D.devices.map(x=>`<div class="box row ${x.status==='approved'?'s-done':x.status==='pending'?'s-dep':''}"><div class="grow"><b>${esc(x.name)}</b>${x.me?' (ይህ ስልክ)':''}<br><span class="mut">${x.owner?'ዋና አድሚን':{approved:'ተፈቅዶለታል',pending:'ፈቃድ ይጠብቃል',blocked:'ታግዷል'}[x.status]} · ${new Date(x.seen).toLocaleString()}</span></div>${x.owner?'':`${x.status!=='approved'?`<button data-dev="approve" data-id="${x.id}">ፍቀድ</button>`:''}${x.status!=='blocked'?`<button class="danger" data-dev="remove" data-id="${x.id}">አስወጣ</button>`:''}`}</div>`).join(''),
 chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m));
   return Object.entries(g).sort((a,b)=>b[1].at(-1).at-a[1].at(-1).at).map(([d,a]) => { const who = a.find(m=>m.phone);
     const last = a.at(-1), preview = last.text.replace(/\[photo:[^\]]*\]/g, 'ፎቶ').replace(/\[a?voice:[^\]]*\]/g, 'ድምፅ');
-    return `<details class="box fold chat" ${fold('c:'+d)}><summary><div class="grow"><b>${who?esc(who.name):'ያልተመዘገበ ደንበኛ'}</b><span>${esc(preview)}</span></div><div class="end"><span>${new Date(last.at).toLocaleDateString()}</span>${last.admin?'':'<em>አዲስ</em>'}</div></summary><div class="body"><div class="row"><span class="mut grow">${who?esc(who.phone):''}</span>${D.staffPerms?'':`<button class="light" data-cdel="${d}">🗑</button>`}</div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
+    return `<details class="box fold chat" ${fold('c:'+d)}><summary><div class="grow"><b>${who?esc(who.name):'ያልተመዘገበ ደንበኛ'}</b><span>${esc(preview)}</span></div><div class="end"><span>${dt(last.at)}</span>${last.admin?'':'<em>አዲስ</em>'}</div></summary><div class="body"><div class="row"><span class="mut grow">${who?esc(who.phone):''}</span>${D.staffPerms?'':`<button class="light" data-cdel="${d}">🗑</button>`}</div>${a.map(m=>`<div class="msg ${m.admin?'me':''}">${esc(m.text).replace(/\[photo:([0-9a-f-]{36}\.(?:jpg|png|webp))\]/g, '<br><button class="alt" data-receipt="$1">📎 ፎቶ አሳይ</button>').replace(/\[voice:([0-9a-f-]{36}\.(?:m4a|weba|ogg))\]/g, '<br><button class="alt" data-voice="$1">▶️ ድምፅ አድምጥ</button>').replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small>${new Date(m.at).toLocaleString()}</small></div>`).join('')}
     <form class="row reply" data-device="${d}"><input class="grow" name="text" required placeholder="መልስ ይጻፉ…"><button>ላክ</button><div class="rec"><button type="button" class="light" data-arec>🎤 ድምፅ ቅዳ</button></div></form></div></details>`; }).join('') || '<p>መልዕክት የለም</p>'; },
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
@@ -82,9 +86,9 @@ report: () => {
   const top = {}; sold.forEach(o=>o.items.forEach(i=>{ const x = top[i.nameAm] ||= [0,0]; x[0]+=i.qty; x[1]+=i.qty*i.price; }));
   return `<div class="box"><p class="mut">የደረሱ ወይም ሙሉ የተከፈሉ ትዕዛዞች</p>${[['24 ሰዓት',since(1)],['7 ቀን',since(7)],['30 ቀን',since(30)],['ሁሉም',sold]].map(([l,a])=>`<p>${l}: <b>${money(sum(a))} ብር</b> (${a.length} ትዕዛዝ)</p>`).join('')}</div>
   <div class="box scroll"><table><tr><th>ምርት</th><th>ብዛት</th><th>ብር</th></tr>${Object.entries(top).sort((a,b)=>b[1][0]-a[1][0]).map(([n,[q,v]])=>`<tr><td>${esc(n)}</td><td>${q}</td><td>${money(v)}</td></tr>`).join('')}</table></div>`; },
-customers: () => `<div class="box scroll"><table><tr><th>ስም</th><th>ስልክ</th><th>ትዕዛዝ</th><th></th></tr>${D.customers.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.phone)}</td><td>${c.orders}</td><td><button class="light" data-pin="${c.id}">አዲስ PIN</button></td></tr>`).join('')}</table></div>`,
-reviews: () => D.reviews.map(r=>`<div class="box row"><div class="grow"><span class="stars">${'★'.repeat(r.stars)}</span> <b>${esc(r.name)}</b> — ${esc(D.products.find(p=>p.id===r.productId)?.nameAm)}<br>${esc(r.text)}</div><button class="light" data-del="/reviews/${r.id}">🗑</button></div>`).join('') || '<p>ግምገማ የለም</p>',
-subscribers: () => `<div class="box">${D.subscribers.map(esc).join('<br>') || 'የለም'}</div>`,
+customers: () => `<div class="box scroll"><table><tr><th>ስም</th><th>ስልክ</th><th>ትዕዛዝ</th><th></th></tr>${D.customers.map(c=>`<tr><td>${esc(c.name)}${when('customers', c.id)}</td><td>${esc(c.phone)}</td><td>${c.orders}</td><td><button class="light" data-pin="${c.id}">አዲስ PIN</button></td></tr>`).join('')}</table></div>`,
+reviews: () => D.reviews.map(r=>`<div class="box row"><div class="grow"><span class="stars">${'★'.repeat(r.stars)}</span> <b>${esc(r.name)}</b> — ${esc(D.products.find(p=>p.id===r.productId)?.nameAm)}<br>${esc(r.text)}${when('reviews', r.id)}</div><button class="light" data-del="/reviews/${r.id}">🗑</button></div>`).join('') || '<p>ግምገማ የለም</p>',
+subscribers: () => `<div class="box">${D.subscribers.map(e=>esc(e) + when('subscribers', e)).join('<br>') || 'የለም'}</div>`,
 share: () => `<div class="box"><img class="qr" src="${qrData()}"><a class="btn full" href="${qrData()}" download="arhibu-qr.png">QR እንደ ምስል አስቀምጥ</a><button class="alt full" data-link>ሊንክ ቅዳ</button></div>`,
 settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<textarea name="${k}">${esc(s[k])}</textarea>`:`<input name="${k}" value="${esc(s[k])}">`}</label>`;
   const sel = (k, l, o) => `<label>${l}<select name="${k}">${Object.entries(o).map(([v, n]) => `<option value="${v}" ${v === s[k] ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
@@ -99,7 +103,7 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
 V.sell = () => { loadSells(); return '<div id="sells"><p>በመጫን ላይ…</p></div>'; };
-const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር',staff:'ሰራተኞች'};
+const TABS = {orders:'ትዕዛዞች',chat:'ቻት',sell:'የደንበኞች ምርት',design:'ዲዛይን',devices:'መሣሪያዎች',products:'ምርቶች',banners:'ባነር',categories:'ምድቦች',report:'ሪፖርት',customers:'ደንበኞች',reviews:'ግምገማ',subscribers:'ኢሜይሎች',share:'Share',settings:'ቅንብር',staff:'ሰራተኞች',work:'የሰራተኛ ስራ'};
 const PERMS = { orders: 'ትዕዛዝ እና ቻት', products: 'ምርት እና ምድብ', banner: 'ባነር እና ዲዛይን', sell: 'የደንበኞች ምርት' };
 const PERM_TABS = { orders: ['orders', 'chat'], products: ['products', 'categories'], banner: ['banners', 'design'], sell: ['sell'] };
 // ዋናው አድሚን ሁሉንም ያያል፤ ሰራተኛ የተፈቀደለትን ብቻ
@@ -271,7 +275,7 @@ async function channelCard(p) {
       if (!res.status) { el.remove(); return toast('ተልኳል፤ ቻናሉን ይመልከቱ'); }
       removeFiles([image]);
       if (!res.ok) throw new Error(res.detail || 'error');
-      el.remove(); toast('✅ ቻናል ላይ ተለጥፏል');
+      el.remove(); note('channel', p.nameAm); toast('✅ ቻናል ላይ ተለጥፏል');
     } catch (x) {
       send.disabled = false; send.textContent = '📢 ወደ ቻናል ላክ';
       alert(/not found|not a member|rights|admin|Forbidden/i.test(x.message) ? 'ቦቱን የቻናሉ አድሚን ያድርጉ (Post Messages ፈቃድ)።' : 'አልተላከም፦ ' + x.message);
@@ -285,14 +289,14 @@ async function loadSells() {
   let html;
   try {
     sells = (await asAdmin(t => rpc('sell_list', {}, t))).list;
-    html = sells.map(x => `<div class="box" data-sell="${x.id}"><div class="row"><b class="grow">${esc(x.name)}</b><span class="mut">${{ new: '⏳ አዲስ', listed: '✅ ሱቅ ላይ', rejected: '❌ ውድቅ' }[x.status]}</span></div>
-      <p>👤 ${esc(x.seller)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.contact ? ` · ${esc(x.contact)}` : ''}<br>${x.cond === 'new' ? 'አዲስ' : 'ያገለገለ'} · ${money(x.price)} ብር × ${x.qty}<br>${esc(x.desc)}</p>
+    html = sells.map(x => `<details class="box fold" data-sell="${x.id}" ${fold('s:'+x.id)}><summary><div class="grow"><b>${esc(x.name)}</b><span>${esc(x.seller)}${x.at ? ' · ' + dt(x.at) : ''}</span></div><div class="end"><b>${money(x.price)} ብር</b><span>${{ new: '⏳ አዲስ', listed: '✅ ሱቅ ላይ', rejected: '❌ ውድቅ' }[x.status]}</span></div></summary><div class="body">
+      ${x.at ? `<p class="mut">የገባበት፦ ${dt(x.at)}${x.doneAt ? '<br>የተወሰነበት፦ ' + dt(x.doneAt) : ''}</p>` : ''}<p>👤 ${esc(x.seller)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.contact ? ` · ${esc(x.contact)}` : ''}<br>${x.cond === 'new' ? 'አዲስ' : 'ያገለገለ'} · ${money(x.price)} ብር × ${x.qty}<br>${esc(x.desc)}</p>
       <div class="row" style="flex-wrap:wrap">${x.photos.map(n => `<button type="button" class="light" data-ph="${esc(n)}">📷</button>`).join('')}</div>
       ${x.status === 'listed' ? `<p>ተሽጦ የደረሰ፦ ${x.sold} · ለባለቤቱ (80%)፦ <b>${money(x.money * .8)} ብር</b> · የእርስዎ (20%)፦ ${money(x.money * .2)} ብር</p>`
         : `<label>ስም<input data-k="nameAm" value="${esc(x.name)}"></label><label>መሸጫ ዋጋ<input data-k="price" type="number" value="${x.price}"></label><label>ብዛት<input data-k="stock" type="number" value="${x.qty}"></label>
         <label>ምድብ<select data-k="category">${D.categories.map(c => `<option value="${esc(c.id)}" ${c.id === x.category ? 'selected' : ''}>${esc(c.am)}</option>`).join('')}</select></label>
         <button type="button" class="full" data-sact="publish">➕ ወደ ምርቶች አስገባ</button>${x.status === 'new' ? '<button type="button" class="light full" data-sact="reject">አልቀበልም</button>' : ''}`}
-      <button type="button" class="light" data-sact="delete">🗑</button></div>`).join('') || '<p>ገና ምንም የለም</p>';
+      <button type="button" class="light" data-sact="delete">🗑</button></div></details>`).join('') || '<p>ገና ምንም የለም</p>';
   } catch (e) { html = '<p>መጀመሪያ sell.sql ያስኪዱ</p>'; }
   const el = $('#sells'); if (el) el.innerHTML = html;
 }
@@ -443,7 +447,7 @@ function dzSheet(card) { // A4 ላይ 10 ካርድ (ለህትመት)
   for (let i = 0; i < 10; i++) { const x = 190 + (i % 2) * 1050, y = 254 + Math.floor(i / 2) * 600; g.drawImage(card, x, y); g.strokeStyle = '#bbb'; g.lineWidth = 1; g.strokeRect(x, y, 1050, 600); }
   return c;
 }
-function dzSave(cv, name) { cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, 'image/png'); }
+function dzSave(cv, name) { note('design', name); cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }, 'image/png'); }
 function dzPick(ad) { dz.ad = ad; const a = DZ_ADS[ad]; dz.theme = a[6]; dz.text = [a[3], a[4], a[5]]; }
 V.design = () => {
   if (!dz.text) dzPick(0);
@@ -530,7 +534,7 @@ document.addEventListener('click', e => {
 });
 
 // ===== የአድሚን ገጽ መልክ =====
-const SVG = {
+const SVG = { work: 'M8 4h8v3H8zM6 5H5v16h14V5h-1M8 12l2 2 4-4M8 18h8',
   orders: 'M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0', chat: 'M4 5h16v11H9l-5 4z', sell: 'M3 12V4h8l10 10-7 7zM7.5 8h.01', design: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
   devices: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2', products: 'M12 3l8 4v10l-8 4-8-4V7zM4 7l8 4 8-4M12 11v10',
   banners: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15.5 9h.01', categories: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', report: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
@@ -615,3 +619,53 @@ if (!token) draw();
 
 // የፎንት ምርጫ ሲቀየር ወዲያው ያሳያል
 document.addEventListener('change', e => { const f = e.target.closest('#look'); if (f) applyFonts(Object.fromEntries(new FormData(f))); });
+
+// ===== የሰራተኛ ስራ እና ደረጃ (ለዋናው አድሚን ብቻ) =====
+function note(kind, label) { asAdmin(t => rpc('staff_log', { act: 'note', kind, label }, t)).catch(() => {}); }
+const ACTS = { sold: 'ሸጠ (ደረሰ)', order: 'ትዕዛዝ አዘመነ', order_del: 'ትዕዛዝ ሰረዘ', product_add: 'ምርት ጨመረ', product_edit: 'ምርት አስተካከለ', product_del: 'ምርት ሰረዘ',
+  banner_add: 'ባነር ጫነ', banner_edit: 'ባነር አስተካከለ', banner_del: 'ባነር ሰረዘ', design: 'ዲዛይን ሰራ', channel: 'ቻናል ላይ ለጠፈ', chat: 'ቻት መለሰ',
+  category: 'ምድብ', listing: 'የደንበኛ ምርት ወሰነ', listing_del: 'የደንበኛ ምርት ሰረዘ', settings: 'ቅንብር' };
+// ነጥብ፦ ሽያጭ 10፣ ምርት/ባነር/ዲዛይን/ቻናል 3፣ የደንበኛ ምርት 2፣ ትዕዛዝ ማዘመንና ቻት 1
+const POINTS = { sold: 10, product_add: 3, banner_add: 3, design: 3, channel: 3, listing: 2, order: 1, chat: 1 };
+let workDays = '30';
+function score(rows) {
+  const s = { sold: 0, money: 0, product_add: 0, banner: 0, chat: 0, points: 0 }, seen = new Set();
+  for (const r of rows) {
+    // አንድ ትዕዛዝ ወይም ምርት ደጋግሞ ቢነካ ነጥብ አንዴ ብቻ
+    const key = r.act + ':' + (r.ref || r.label);
+    if (!r.live || (r.act !== 'chat' && seen.has(key))) continue;
+    seen.add(key);
+    s.points += POINTS[r.act] || 0;
+    if (r.act === 'sold') { s.sold++; s.money += r.amount || 0; }
+    if (r.act === 'product_add') s.product_add++;
+    if (['banner_add', 'design', 'channel'].includes(r.act)) s.banner++;
+    if (r.act === 'chat') s.chat++;
+  }
+  return s;
+}
+const nice = l => l.replace(/(\w+)\/(\w+)$/, (m, s, y) => ST[s] ? ST[s] + ' · ' + PY[y] : m).replace(/ · listed$/, ' · ተቀበለ').replace(/ · rejected$/, ' · ውድቅ አደረገ');
+const acts = rows => rows.slice(0, 100).map(r => `<div><span>${dt(r.at)}</span><b>${ACTS[r.act] || r.act}</b> ${esc(nice(r.label))}${r.amount ? ` · ${money(r.amount)} ብር` : ''}</div>`).join('') || '<p class="mut">ምንም የለም</p>';
+async function loadWork() {
+  let html;
+  try {
+    const r = await asAdmin(t => rpc('staff_log', { act: 'report', days: workDays }, t));
+    const ids = new Set(r.staff.map(x => x.id)), people = r.staff.slice();
+    r.rows.forEach(x => { if (x.name !== 'ዋና አድሚን' && !ids.has(x.uid)) { ids.add(x.uid); people.push({ id: x.uid, name: x.name + ' (የወጣ)' }); } });
+    const list = people.map(p => { const rows = r.rows.filter(x => x.uid === p.id); return { ...p, rows, ...score(rows) }; }).sort((a, b) => b.points - a.points);
+    const boss = r.rows.filter(x => x.name === 'ዋና አድሚን');
+    html = `<div class="row chips">${[['1', 'ዛሬ'], ['7', '7 ቀን'], ['30', '30 ቀን'], ['0', 'ሁሉም']].map(([v, n]) => `<button type="button" class="${v === workDays ? 'alt' : 'light'} grow" data-days="${v}">${n}</button>`).join('')}</div>`
+      + (list.map((x, i) => { const rank = x.points ? list.findIndex(y => y.points === x.points) + 1 : 0;
+        return `<details class="box fold" ${fold('w:' + x.id)}><summary><i class="rank r${rank}">${rank || '–'}</i><div class="grow"><b>${esc(x.name)}</b><span>ሽያጭ ${x.sold} · ምርት ${x.product_add} · ባነር ${x.banner} · ቻት ${x.chat}</span></div><div class="end"><b>${x.points} ነጥብ</b><span>${money(x.money)} ብር</span></div></summary><div class="body hist">${acts(x.rows)}</div></details>`; }).join('') || '<p>ገና ሰራተኛ የለም</p>')
+      + `<details class="box fold" ${fold('w:boss')}><summary><div class="grow"><b>ዋና አድሚን</b><span>${boss.length} ስራዎች</span></div></summary><div class="body hist">${acts(boss)}</div></details>`
+      + '<p class="mut">ነጥብ፦ ሽያጭ 10 · ምርት፣ ባነር፣ ዲዛይን፣ ቻናል 3 · የደንበኛ ምርት 2 · ትዕዛዝ ማዘመንና ቻት 1</p>';
+  } catch (e) { html = '<p>መጀመሪያ activity.sql ያስኪዱ</p>'; }
+  const el = $('#work'); if (el) el.innerHTML = html;
+}
+V.work = () => { loadWork(); return '<div id="work"><p>በመጫን ላይ…</p></div>'; };
+document.addEventListener('click', e => { const b = e.target.closest('[data-days]'); if (b) { workDays = b.dataset.days; loadWork(); } });
+style.textContent += `
+.hist{margin-top:8px}.hist div{padding:6px 0;border-bottom:1px solid #0a318412;font-size:.8rem;overflow-wrap:anywhere}.hist span{display:block;font-size:.68rem;color:#7a869f}
+.chips{gap:6px;margin-bottom:8px}.chips button{padding:8px 4px;font-size:.8rem}
+.rank{width:30px;height:30px;border-radius:50%;background:#eef2fb;color:#0a3184;font:800 .85rem/30px system-ui;text-align:center;flex:none}
+.rank.r1{background:linear-gradient(135deg,#ffd45a,#c99a1e);color:#3d2b00}.rank.r2{background:linear-gradient(135deg,#e5e9f2,#aab3c5)}.rank.r3{background:linear-gradient(135deg,#eab894,#b9764a);color:#fff}
+`;

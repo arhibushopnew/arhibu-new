@@ -248,7 +248,7 @@ const requestView = () => !user ? regForm() : `<form class="box" id="reqf"><h2>�
 const COMMISSION = 20;
 function sellView() {
   if (!user) return regForm();
-  rpc('sell_mine', { token: user.token }).then(r => { const el = $('#mysell'); if (el && r.list.length) el.innerHTML = `<h3>${t('mysell')}</h3>` + r.list.map(x => `<p><b>${esc(x.name)}</b> — ${etb(x.price)}<br><span class="mut">${t('sell_' + x.status)}</span></p>`).join(''); }).catch(() => {});
+  rpc('sell_mine', { token: user.token }).then(r => { const el = $('#mysell'); if (el && r.list.length) el.innerHTML = `<h3>${t('mysell')}</h3>` + r.list.map(x => `<p><b>${esc(x.name)}</b> — ${etb(x.price)}<br><span class="mut">${t('sell_' + x.status)}${x.at ? ' · ' + new Date(x.at).toLocaleString() : ''}</span></p>`).join(''); }).catch(() => {});
   return `<div class="box rules"><h3>📜 ${t('rules')}</h3><p>• <b>${t('rule1')}</b></p><p>• ${t('rule2')}</p><p>• ${t('rule3')}</p></div>
   <form class="box" id="sellf"><h2>🏷️ ${t('sell')}</h2>
   <input name="name" required maxlength="100" placeholder="${t('sname')}">
@@ -278,7 +278,7 @@ async function shrink(file) {
 async function loadChat() {
   clearTimeout(chatTimer); if (!$('#msgs')) return;
   const a = await api('/api/chat').catch(() => null), el = $('#msgs'); if (!el) return;
-  if (a && el.dataset.n !== String(a.length)) { el.dataset.n = a.length; el.innerHTML = a.map(m => `<div class="msg ${m.admin?'':'me'}"><b>${t(m.admin?'shop':'you')}</b><br>${esc(m.text).replace(PHOTO, '📷 ' + t('photo')).replace(VOICE, '🎤 ' + t('voice')).replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}</div>`).join(''); el.lastElementChild?.scrollIntoView({block:'nearest'}); }
+  if (a && el.dataset.n !== String(a.length)) { el.dataset.n = a.length; el.innerHTML = a.map(m => `<div class="msg ${m.admin?'':'me'}"><b>${t(m.admin?'shop':'you')}</b><br>${esc(m.text).replace(PHOTO, '📷 ' + t('photo')).replace(VOICE, '🎤 ' + t('voice')).replace(AVOICE, (_, n) => `<br><audio controls preload="none" src="${CONFIG.url}/storage/v1/object/public/media/${n}"></audio>`)}<br><small class="mut">${new Date(m.at).toLocaleString()}</small></div>`).join(''); el.lastElementChild?.scrollIntoView({block:'nearest'}); }
   chatTimer = setTimeout(loadChat, 8000);
 }
 function chatView() {
@@ -299,7 +299,7 @@ function doneView() {
 function account() {
   const links = `<div class="box"><div class="row"><a class="btn light" href="#/about">${t('about')}</a><a class="btn light" href="#/contact">${t('contact')}</a><button class="alt" id="install">⬇ ${t('install')}</button></div></div>`;
   if (!user) return `${regForm()}${links}`;
-  api('/api/my-orders',{token:user.token}).then(a => { const el = $('#orders'); if (el) el.innerHTML = a.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><b>${esc(o.code)}</b> · ${new Date(o.at).toLocaleDateString()}<br>${o.items.map(i=>`${esc(L(i,'nameAm','nameEn'))} × ${i.qty}`).join(', ')}<br><b>${etb(o.total)}</b><br><span class="mut">${t(o.status)} · ${t(o.payment)}</span></div>`).join('') || `<p class="mut">${t('empty')}</p>`; })
+  api('/api/my-orders',{token:user.token}).then(a => { const el = $('#orders'); if (el) el.innerHTML = a.map(o=>`<div class="box ${o.status==='delivered'?'s-done':o.payment==='paid'?'s-paid':o.payment==='deposit_paid'?'s-dep':''}"><b>${esc(o.code)}</b> · ${new Date(o.at).toLocaleString()}<br>${o.items.map(i=>`${esc(L(i,'nameAm','nameEn'))} × ${i.qty}`).join(', ')}<br><b>${etb(o.total)}</b><br><span class="mut">${t(o.status)} · ${t(o.payment)}</span></div>`).join('') || `<p class="mut">${t('empty')}</p>`; })
     .catch(e => { if (e.status === 401) { user = null; put('user',null); render(); } });
   return `<div class="box row"><div class="grow"><h2>${esc(user.name)}</h2>${esc(user.phone)}</div><button class="light" id="logout">${t('logout')}</button></div><h3>${t('myorders')}</h3><div id="orders"></div>${links}`;
 }
