@@ -97,7 +97,7 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
     <p id="fontdemo" style="font-size:1.25rem">አርሂቡ ገበያ፤ ጥራት ያለው እቃ<br>ARHIBU Market 3,500</p><button class="full">አስቀምጥ</button>`}</form>`;
   return look + `<form class="box" id="theme"><h3>🎄 የበዓል ገጽታ</h3><select name="theme"><option value="">ተራ (ምንም)</option>${Object.entries(THEMES).map(([k,v])=>`<option value="${k}" ${k===s.theme?'selected':''}>${v[0]}</option>`).join('')}</select><button>ቀይር</button></form>
   <form class="box" id="background"><h3>የጀርባ ፎቶ (አማራጭ)</h3><input type="hidden" name="old" value="${esc(s.bgImage)}"><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button>${s.bgImage?' <button type="button" class="light" data-nobg>ፎቶውን አንሳ</button>':''}</form>
-  <div class="box"><h3>የሱቁ ዳራ ይምረጡ</h3>${bgThumbs('data-shopbg', +(String(s.bgImage || '').match(/bg-(\d\d)\.jpg$/) || [])[1])}</div>${adminBgBox()}
+  ${bgDrop('shop', 'የሱቁ ዳራ', bgThumbs('data-shopbg', +(String(s.bgImage || '').match(/bg-(\d\d)\.jpg$/) || [])[1]))}${adminBgBox()}
   <form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
   <h3>ማድረሻ</h3>${s.deliveryAreas === undefined ? '<p>መጀመሪያ location.sql ያስኪዱ</p>' : f('deliveryAreas','አካባቢና ክፍያ፤ በአንድ መስመር አንድ (ምሳሌ፦ ቦሌ=150)',1)}<h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
@@ -348,6 +348,7 @@ const dz = { bg: 1, bgs: [], mode: 'story', theme: 2, ad: 0, photo: null, card: 
 // ልዩ ልዩ ዳራዎች (bg-01.jpg … bg-16.jpg)፤ LIGHT = ነጣ ያሉት
 const BG_COUNT = 16, BG_LIGHT = [2, 3, 11, 12];
 const bgFile = n => `bg-${String(n).padStart(2, '0')}.jpg`;
+const bgDrop = (key, title, body) => `<details class="box fold" ${fold('bg:' + key)}><summary><div class="grow"><b>${title}</b><span>ለመምረጥ ይንኩ</span></div></summary><div class="body">${body}</div></details>`;
 const bgThumbs = (attr, on) => `<div class="bgpick">${Array.from({ length: BG_COUNT }, (_, i) => `<button type="button" ${attr}="${i + 1}" class="${on === i + 1 ? 'on' : ''}" aria-label="ዳራ ${i + 1}" style="background:url(bg-thumbs.jpg) ${(i % 8) * 100 / 7}% ${Math.floor(i / 8) * 100}% / 800% 200%"></button>`).join('')}</div>`;
 function dzMisc(cv, logo, bg) {
   const W = cv.width = 1080, H = cv.height = 1920, g = cv.getContext('2d'), light = BG_LIGHT.includes(dz.bg), [title, sub, cta] = dz.text;
@@ -487,7 +488,7 @@ async function dzUI() {
   const card = dz.mode === 'card', misc = dz.mode === 'misc', btn = (attr, on, label) => `<button type="button" class="${on ? 'alt' : 'light'}" ${attr}>${label}</button>`;
   const row = h => `<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">${h}</div>`;
   root.innerHTML = `<div class="box">${row(btn('data-dzm="story"', dz.mode === 'story', '9:16 ባነር') + btn('data-dzm="wide"', dz.mode === 'wide', '16:9 ባነር') + btn('data-dzm="card"', card, 'ቢዝነስ ካርድ') + btn('data-dzm="misc"', misc, 'ልዩ ልዩ'))}
-    ${misc ? bgThumbs('data-dzb', dz.bg) : ''}
+    ${misc ? bgDrop('design', 'ዳራ ይምረጡ', bgThumbs('data-dzb', dz.bg)) : ''}
     ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[0])).join('')) + (misc ? '' : '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join('')))}
     <canvas id="dzcv" style="display:block;margin:auto;max-width:100%;max-height:70vh;border-radius:10px"></canvas>${card ? '<canvas id="dzcv2" style="display:block;margin:10px auto 0;max-width:100%;border-radius:10px"></canvas>' : ''}
     ${card ? Object.entries({ name: 'ስም', title: 'የሥራ ድርሻ', phone: 'ስልክ', telegram: 'Telegram', address: 'አድራሻ' }).map(([k, n]) => `<label>${n}<input data-dzw="${k}" value="${esc(dz.who[k])}" maxlength="60"></label>`).join('')
@@ -715,7 +716,7 @@ document.addEventListener('click', async e => {
 
 // የአድሚን ዳራ፦ በዚህ ስልክ ብቻ ይቀመጣል
 const adminBg = () => get('adbg', 0);
-const adminBgBox = () => `<div class="box"><h3>የአድሚን ዳራ (ለዚህ ስልክ)</h3>${bgThumbs('data-adbg', adminBg())}<button type="button" class="light full" data-adbg="0">ተራ ዳራ</button></div>`;
+const adminBgBox = () => bgDrop('admin', 'የአድሚን ዳራ (ለዚህ ስልክ)', bgThumbs('data-adbg', adminBg()) + '<button type="button" class="light full" data-adbg="0">ተራ ዳራ</button>');
 const showAdminBg = () => setBg(adminBg() ? new URL(bgFile(adminBg()), location.href).href : '');
 showAdminBg();
 document.addEventListener('click', async e => {
@@ -725,5 +726,13 @@ document.addEventListener('click', async e => {
   catch (err) { toast(ERR[err.message] || 'ስህተት'); }
 });
 style.textContent += `
-body.bg-custom .atitle{background:#ffffffe6;border-radius:14px;padding:6px 10px}
+body.bg-custom .amenu{background:transparent;box-shadow:none;padding:2px 0;gap:6px}
+body.bg-custom .amenu button{background:rgba(3,20,55,.55)!important;color:#fff;box-shadow:inset 0 0 0 1px #ffffff2b}
+body.bg-custom .amenu .ic{color:#ffd45a}
+body.bg-custom .amenu button.on{background:linear-gradient(135deg,#ffd45a,#f0b51e)!important;color:#10204a}
+body.bg-custom .amenu button.on .ic{color:#10204a}
+body.bg-custom .atitle{width:fit-content;background:rgba(3,20,55,.6);color:#fff;border-radius:30px;padding:4px 16px 4px 5px}
+body.bg-custom .atitle .ic{border-radius:50%}
+body.bg-custom #view .box:not(.s-done):not(.s-paid):not(.s-dep){background:rgba(255,255,255,.86)}
+body.bg-custom #view>p,body.bg-custom #work>p,body.bg-custom #staff>p,body.bg-custom #sells>p{background:rgba(255,255,255,.88);border-radius:12px;padding:8px 12px}
 `;

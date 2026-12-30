@@ -228,3 +228,11 @@ footer img{border-radius:50%}
 .bgpick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
 .bgpick button{aspect-ratio:9/16;padding:0;border:2px solid transparent;border-radius:10px;min-width:0}
 .bgpick button.on{border-color:#ffc928;box-shadow:0 0 0 2px #0757d8}
+
+/* ምድቦች፦ ትንሽ ክብ አይኮኖች */
+.tiles{grid-auto-columns:calc((100% - 24px)/5);gap:6px;padding:8px 0}
+.tiles .tile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0;background:transparent;border:0;box-shadow:none;border-radius:14px;overflow:visible;font-size:.66rem;line-height:1.2}
+.tiles .tile .pic,.tiles .tile img{width:48px;height:48px;border-radius:50%;margin:0 auto;display:grid;place-content:center;object-fit:cover;background:linear-gradient(145deg,#0a3184,#1c6bf5);color:#fff;font-size:1.4rem;border:2px solid #ffc928;box-shadow:0 4px 10px #0a318433}
+.tiles .tile .pic .ic{width:24px;height:24px;color:#fff}
+.tiles .tile span{display:block;max-width:none;padding:1px 3px;border-radius:10px;background:#ffffffe8;color:#101c38;white-space:nowrap;font-size:.6rem;letter-spacing:-.02em}
+.tiles .tile.on{border:0}.tiles .tile.on .pic,.tiles .tile.on img{background:linear-gradient(145deg,#ffd45a,#f0a500)}.tiles .tile.on span{background:#ffc928}
