@@ -101,7 +101,7 @@ function shell(page) {
   if (!$('.search')) $('#top').innerHTML = `<div class="wrap"><a class="brand" href="#/"></a><form class="search" id="searchf"><input id="q" type="search"><button aria-label="search"><svg class="ic" viewBox="0 0 24 24"><path d="M10 2a8 8 0 105 14l5 6 2-2-6-5A8 8 0 0010 2zm0 3a5 5 0 110 10 5 5 0 010-10z"/></svg></button></form><div class="hlinks"></div><button id="share" class="ghost" aria-label="share">⤴</button><button id="lang" class="ghost"></button></div><div class="menu"></div>`;
   $('.brand').innerHTML = `<img src="${logo}" alt="ARHIBU Market"><b class="word">ARHIBU<i>Market</i><small>Shop Global. Live Better.</small></b>`;
   $('#q').placeholder = t('search'); if (document.activeElement !== $('#q')) $('#q').value = q; $('#lang').textContent = lang === 'am' ? 'EN' : 'አማ';
-  if (!$('#fab')) document.body.insertAdjacentHTML('beforeend', '<a id="fab" href="#/chat" aria-label="chat">💬</a>');
+  if (!$('#fab')) document.body.insertAdjacentHTML('beforeend', '<a id="fab" href="#/chat" aria-label="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8.500 10.500h.01M12 10.500h.01M15.500 10.500h.01"/></svg></a>');
   $('.hlinks').innerHTML = `<a href="#/account">👤 ${t('acct')}</a><a href="#/wish">♡ ${t('wish')} (${wish.length})</a><a href="#/cart">🛒 ${t('cart')} (${n})</a>`;
   $('.menu').innerHTML = `<a class="allc" href="#/cats">☰ ${t('cats')}</a>` + nav.map(([h,k,i])=>`<a href="#/${h}" class="${page===h?'on':''}">${svg(i)} ${t(k)}</a>`).join('');
   const link = (h,k) => `<a href="#/${h}">${t(k)}</a>`, info = (h,k,field) => s[field+'Am'] || s[field+'En'] ? link(h,k) : '';
@@ -111,15 +111,17 @@ function shell(page) {
   <div><h4>${t('follow')}</h4>${social.map(([a,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${a}</a>`).join('')}</div>
   <form id="subf"><h4>${t('news')}</h4><input name="email" type="email" required placeholder="${t('email')}"><button>${t('sub')}</button></form></div><div class="copy">© ${new Date().getFullYear()} ARHIBU Market · አርሂቡ</div>`;
 }
+const ico = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const SHARE_ICONS = { tg: 'M3 11l18-7-3 16-6-4-3 3v-5l9-7-11 6z', wa: 'M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1.2-.5-2-1.300-2.500-2.500l1-1-1-2z', photo: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z' };
 function detail(id) {
   const p = prod(id); if (!p) return `<p>${t('err_gone')}</p>`;
   loadReviews(id);
-  return `<div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
-  <div class="box"><h2>${esc(L(p,'nameAm','nameEn'))}</h2>${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}
-  <p style="white-space:pre-wrap">${esc(L(p,'descAm','descEn'))}</p><div class="row"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
-  <div class="box"><h3>📤 ${t('shareit')}</h3><div class="row"><button type="button" class="grow" style="background:#0a84ff;color:#fff" data-pshare="tg" data-id="${p.id}">Telegram</button><button type="button" class="grow" style="background:#1fa855;color:#fff" data-pshare="wa" data-id="${p.id}">WhatsApp</button></div>
-  <button type="button" class="light full" data-pshare="photo" data-id="${p.id}">📷 ${t('sharephoto')}</button></div>
-  <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<form id="rform" data-id="${p.id}"><h4>${t('write')}</h4><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text"></textarea><button>${t('submit')}</button></form>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div>`;
+  const share = (k, label) => `<button type="button" class="sh-${k}" data-pshare="${k}" data-id="${p.id}">${ico(SHARE_ICONS[k])}<span>${label}</span></button>`;
+  return `<div class="pd"><div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
+  <div class="box pinfo"><h2>${esc(L(p,'nameAm','nameEn'))}</h2><div class="pline">${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}</div>
+  ${L(p,'descAm','descEn')?`<p class="pdesc">${esc(L(p,'descAm','descEn'))}</p>`:''}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
+  <div class="box"><h3>${t('shareit')}</h3><div class="shares">${share('tg','Telegram')}${share('wa','WhatsApp')}${share('photo',t('sharephoto'))}</div></div>
+  <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<details><summary class="btn light">${t('write')}</summary><form id="rform" data-id="${p.id}"><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text" rows="2"></textarea><button>${t('submit')}</button></form></details>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div></div>`;
 }
 // የምርት ማጋሪያ፦ ስም፣ ዋጋ እና ወደ ምርቱ የሚወስድ ሊንክ
 document.addEventListener('click', async e => {

@@ -185,3 +185,27 @@ body[data-cards=small] .card>button.alt svg{display:none}
 body[data-cards=small] .heart{width:28px;height:28px;font-size:.95rem;right:7px;top:7px;padding:0}
 body[data-cards=small] .off{left:7px;top:7px;font-size:.66rem;padding:2px 6px}
 }
+
+/* ===== የታደሰ ዘመናዊ መልክ ===== */
+#view .box{padding:13px 14px;margin:8px 0;border-radius:18px;box-shadow:0 6px 18px #06257012}
+#view h2{font-size:1.15rem;margin:4px 0 8px}#view h3{font-size:.98rem;margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+#view h3::before{content:"";width:4px;height:17px;border-radius:4px;background:linear-gradient(#ffcf3f,#ff7a00)}
+#view button,#view .btn{padding:9px 15px;font-size:.9rem}
+#view input:not([type=checkbox]):not([type=radio]),#view select,#view textarea{padding:9px 12px;font-size:.92rem;border-radius:12px;margin:3px 0 7px}
+#view .gallery button.snd{padding:0}
+.pd .shares .ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pd .gallery .frame{height:min(72vw,34vh);border-width:2px;border-radius:18px;background:#fff}
+.gallery .frame::after{z-index:1}
+.pinfo h2{margin-top:0!important}.pline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pline .price b{font-size:1.3rem}
+.pdesc{white-space:pre-wrap;margin:8px 0;color:#44506b;font-size:.92rem;line-height:1.55}
+.buy{margin-top:8px;flex-wrap:nowrap}.buy [data-wish]{width:44px;flex:none;font-size:1.1rem}
+.shares{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#view .shares button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 3px;border-radius:14px;font-size:.7rem;line-height:1.2;color:#fff}
+#view .shares .ic{width:22px;height:22px}
+.pd .gallery .frame{grid-template:100%/100%}.pd .gallery .frame>img{width:100%;height:100%;min-height:0}
+.sh-tg{background:linear-gradient(135deg,#2aabee,#1c7ed6)!important}.sh-wa{background:linear-gradient(135deg,#2fd366,#128c5e)!important}.sh-photo{background:linear-gradient(135deg,#0a3184,#1455d9)!important}
+details summary{list-style:none;display:inline-block}details summary::-webkit-details-marker{display:none}details[open] summary{margin-bottom:8px}
+nav#tabs{padding-top:5px;padding-bottom:5px}nav#tabs a{font-size:.68rem}
+#fab{width:46px;height:46px;right:12px;bottom:80px}#fab svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.head h2{font-size:1.05rem!important}.tile{border-radius:16px}
+@media(min-width:800px){.pd{max-width:640px;margin:auto}#fab{bottom:24px}}
