@@ -113,13 +113,26 @@ function shell(page) {
 }
 const ico = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const SHARE_ICONS = { tg: 'M3 11l18-7-3 16-6-4-3 3v-5l9-7-11 6z', wa: 'M4 20l1.3-4A8 8 0 1 1 8 18.7zM9 9c0 3 3 6 6 6l1-2-2-1-1 1c-1.2-.5-2-1.300-2.500-2.500l1-1-1-2z', photo: 'M4 8h4l2-3h4l2 3h4v11H4zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z' };
+// አረንጓዴ ማስታወቂያዎች፦ ነፃ ዴሊቨሪ ህግ፣ የቅንብር መስመሮች እና በ * የሚጀምሩ የምርት መግለጫ መስመሮች
+const STAR = /^\s*\*\s*/;
+const freeRule = () => ({ qty: Number(S.settings.freeQty) || 0, min: Number(S.settings.freeMin) || 0 });
+const isFree = (pieces, sum) => { const r = freeRule(); return (r.qty > 0 && pieces >= r.qty) || (r.min > 0 && sum > r.min); };
+function offers(p) {
+  const r = freeRule(), am = lang === 'am', list = [];
+  if (r.qty > 0) list.push(am ? `${r.qty} እና ከዚያ በላይ ለሚገዛ ነፃ ዴሊቨሪ` : `Free delivery when you buy ${r.qty} or more`);
+  if (r.min > 0) list.push(am ? `ከ ${money(r.min)} ብር በላይ ነፃ ዴሊቨሪ` : `Free delivery on orders over ${money(r.min)} ETB`);
+  list.push(...String(L(S.settings, 'offersAm', 'offersEn') || '').split('\n'), ...String(L(p, 'descAm', 'descEn') || '').split('\n').filter(l => STAR.test(l)).map(l => l.replace(STAR, '')));
+  const out = list.map(x => x.trim()).filter(Boolean);
+  return out.length ? `<div class="offers">${out.map(x => `<div class="offer">🎁 ${esc(x)}</div>`).join('')}</div>` : '';
+}
+const plainDesc = p => String(L(p, 'descAm', 'descEn') || '').split('\n').filter(l => !STAR.test(l)).join('\n').trim();
 function detail(id) {
   const p = prod(id); if (!p) return `<p>${t('err_gone')}</p>`;
   loadReviews(id);
   const share = (k, label) => `<button type="button" class="sh-${k}" data-pshare="${k}" data-id="${p.id}">${ico(SHARE_ICONS[k])}<span>${label}</span></button>`;
   return `<div class="pd"><div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
   <div class="box pinfo"><h2>${esc(L(p,'nameAm','nameEn'))}</h2><div class="pline">${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}</div>
-  ${L(p,'descAm','descEn')?`<p class="pdesc">${esc(L(p,'descAm','descEn'))}</p>`:''}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
+  ${plainDesc(p)?`<p class="pdesc">${esc(plainDesc(p))}</p>`:''}${offers(p)}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
   <div class="box"><h3>${t('shareit')}</h3><div class="shares">${share('tg','Telegram')}${share('wa','WhatsApp')}${share('photo',t('sharephoto'))}</div></div>
   <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<details><summary class="btn light">${t('write')}</summary><form id="rform" data-id="${p.id}"><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text" rows="2"></textarea><button>${t('submit')}</button></form></details>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div></div>`;
 }
@@ -167,7 +180,8 @@ function deliveryFields(f) {
 // ክፍያው ሲቀየር ጠቅላላው ይዘምናል
 function totals() {
   const form = $('#order'); if (!form) return;
-  const fee = Number($('#area', form)?.selectedOptions[0]?.dataset.fee || 0), total = Number(form.dataset.sum) + fee;
+  const free = isFree(Number(form.dataset.pieces), Number(form.dataset.sum));
+  const fee = free ? 0 : Number($('#area', form)?.selectedOptions[0]?.dataset.fee || 0), total = Number(form.dataset.sum) + fee;
   $('#otot', form).textContent = etb(total); $('#ofull', form).textContent = etb(total);
   $('#odep', form).textContent = etb(Math.ceil(total * S.settings.depositPct / 100));
   $('#ofee', form).textContent = fee ? `${t('fee')}: ${etb(fee)}` : '';
@@ -178,7 +192,7 @@ function cartView() {
   const total = items.reduce((s,[id,n]) => s + prod(id).final*n, 0), s = S.settings, f = get('form',{});
   const list = items.map(([id,n])=>{const p=prod(id);return `<div class="box row"><div class="grow"><b>${esc(L(p,'nameAm','nameEn'))}</b><br>${etb(p.final)} ${stockTag(p)}</div>
   <button class="light" data-qty="${id}" data-d="-1">−</button><b>${n}</b><button class="light" data-qty="${id}" data-d="1">+</button><button class="light" data-qty="${id}" data-d="-999999">🗑</button></div>`}).join('');
-  return `<h2>${t('cart')}</h2>${list}${!user ? regForm() : `<form class="box" id="order" data-sum="${total}"><h3>${t('total')}: <span id="otot">${etb(total)}</span></h3><p class="mut" id="ofee"></p><p>👤 ${esc(user.name)} · ${esc(user.phone)}</p>
+  return `<h2>${t('cart')}</h2>${list}${!user ? regForm() : `<form class="box" id="order" data-sum="${total}" data-pieces="${items.reduce((a,[,n]) => a + n, 0)}"><h3>${t('total')}: <span id="otot">${etb(total)}</span></h3><p class="mut" id="ofee"></p>${isFree(items.reduce((a,[,n]) => a + n, 0), total) ? `<div class="offers"><div class="offer">🎁 ${lang === 'am' ? 'ነፃ ዴሊቨሪ አግኝተዋል!' : 'You get free delivery!'}</div></div>` : ''}<p>👤 ${esc(user.name)} · ${esc(user.phone)}</p>
   <input name="address" required placeholder="${t('address')}" value="${esc(f.address)}"><textarea name="note" placeholder="${t('note')}"></textarea>${deliveryFields(f)}
   <label><input type="radio" name="plan" value="full" checked>${t('full')} (<span id="ofull">${etb(total)}</span>)</label><br><label><input type="radio" name="plan" value="deposit">${t('deposit')} ${s.depositPct}% (<span id="odep">${etb(Math.ceil(total*s.depositPct/100))}</span>)</label>
   <p><b>${t('method')}</b></p><select name="method" id="method"><option value="telebirr">${t('telebirr')}</option><option value="bank">${t('bank')}</option></select>

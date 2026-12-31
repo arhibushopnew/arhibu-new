@@ -70,7 +70,7 @@ chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m)
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
   <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
-  <textarea name="descAm" rows="6" placeholder="መግለጫ">${esc(p.descAm)}</textarea><textarea name="descEn" rows="6" placeholder="Description">${esc(p.descEn)}</textarea>
+  <textarea name="descAm" rows="6" placeholder="መግለጫ (በ * የጀመሩት መስመር አረንጓዴ ይሆናል)">${esc(p.descAm)}</textarea><textarea name="descEn" rows="6" placeholder="Description">${esc(p.descEn)}</textarea>
   <label>ምድብ<select name="category">${D.categories.map(c=>`<option value="${c.id}" ${c.id===p.category?'selected':''}>${esc(c.am)}</option>`).join('')}</select></label>
   <div class="row"><label class="grow">ዋጋ<input name="price" type="number" min="1" step="0.01" required value="${p.price??''}"></label><label class="grow">ቅናሽ %<input name="discount" type="number" min="0" max="90" value="${p.discount}"></label><label class="grow">ክምችት<input name="stock" type="number" min="0" required value="${p.stock}"></label></div>
   <div class="row">${p.photos.map(u=>`<label>${/\.(mp4|webm)$/i.test(u) ? `<video class="thumb" src="${esc(u)}#t=0.1" muted preload="metadata"></video>` : `<img class="thumb" src="${esc(u)}">`}<br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
@@ -99,7 +99,7 @@ settings: () => { const s = D.settings, f = (k,l,area) => `<label>${l}${area?`<t
   <form class="box" id="background"><h3>የጀርባ ፎቶ (አማራጭ)</h3><input type="hidden" name="old" value="${esc(s.bgImage)}"><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button>${s.bgImage?' <button type="button" class="light" data-nobg>ፎቶውን አንሳ</button>':''}</form>
   ${bgDrop('shop', 'የሱቁ ዳራ', bgThumbs('data-shopbg', +(String(s.bgImage || '').match(/bg-(\d\d)\.jpg$/) || [])[1]))}${adminBgBox()}
   <form class="box" id="settings"><h3>ክፍያ</h3>${f('telebirr','የቴሌብር ስልክ')}${f('telebirrName','የቴሌብር ባለቤት ስም')}${f('bank','ባንክ')}${f('bankAccount','የባንክ አካውንት ቁጥር')}${f('bankName','የአካውንት ባለቤት ስም')}${f('depositPct','ቀብድ %')}
-  <h3>ማድረሻ</h3>${s.deliveryAreas === undefined ? '<p>መጀመሪያ location.sql ያስኪዱ</p>' : f('deliveryAreas','አካባቢና ክፍያ፤ በአንድ መስመር አንድ (ምሳሌ፦ ቦሌ=150)',1)}<h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
+  <h3>ማድረሻ</h3>${s.deliveryAreas === undefined ? '<p>መጀመሪያ location.sql ያስኪዱ</p>' : f('deliveryAreas','አካባቢና ክፍያ፤ በአንድ መስመር አንድ (ምሳሌ፦ ቦሌ=150)',1)}<h3>🎁 አረንጓዴ ማስታወቂያ</h3>${s.offersAm === undefined ? '<p>መጀመሪያ offers.sql ያስኪዱ</p>' : f('freeQty','ይህን ያህል ብዛት ለሚገዛ ነፃ ዴሊቨሪ (ምሳሌ፦ 2፤ ባዶ = የለም)') + f('freeMin','ከዚህ ብር በላይ ነፃ ዴሊቨሪ (ምሳሌ፦ 5000፤ ባዶ = የለም)') + f('offersAm','ሌላ ማስታወቂያ፤ በአንድ መስመር አንድ (አማ)',1) + f('offersEn','Other offers, one per line (EN)',1)}<h3>መገናኛ</h3>${f('telegram','Telegram username')}${f('whatsapp','WhatsApp ቁጥር')}${f('addressAm','አድራሻ (አማ)')}${f('addressEn','Address (EN)')}${f('aboutAm','ስለ እኛ (አማ)',1)}${f('aboutEn','About (EN)',1)}<h3>ማህበራዊ ሚዲያ (https://…)</h3>${f('telegramChannel','Telegram Channel ሊንክ')}${f('whatsappChannel','WhatsApp Channel ሊንክ')}${f('facebook','Facebook')}${f('youtube','YouTube')}${f('tiktok','TikTok')}${f('instagram','Instagram')}<h3>ገጾች (ባዶ ከሆነ አይታይም)</h3>${f('faqAm','ተደጋጋሚ ጥያቄዎች (አማ)',1)}${f('faqEn','FAQs (EN)',1)}${f('returnAm','የመመለሻ ፖሊሲ (አማ)',1)}${f('returnEn','Return policy (EN)',1)}${f('privacyAm','የግላዊነት ፖሊሲ (አማ)',1)}${f('privacyEn','Privacy policy (EN)',1)}<button>አስቀምጥ</button></form>
   <form class="box" id="logo"><h3>ሎጎ</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp"><button>ጫን</button></form>
   <form class="box" id="password"><h3>የይለፍ ቃል ቀይር (ቢያንስ 8)</h3><label>የአሁኑ${eye('old')}</label><label>አዲስ${eye('password')}</label><button>ቀይር</button></form>`; }
 };
@@ -250,7 +250,7 @@ async function channelCard(p) {
   const src = p.photos.find(u => !/\.(mp4|webm)$/i.test(u));
   if (!src) return toast('ይህ ምርት ፎቶ የለውም');
   const url = new URL(`./#/p/${p.id}`, location.href).href;
-  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.slice(0, 600)}` : ''}\n\n${contactLines()}`;
+  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.replace(/^[ \t]*\*[ \t]*/gm, '🎁 ').slice(0, 600)}` : ''}\n\n${contactLines()}`;
   const el = document.createElement('div'); el.className = 'cardmodal';
   el.innerHTML = `<div class="box"><canvas></canvas><div class="row">${CARD_STYLES.map((s, i) => `<button type="button" class="${i ? 'light' : 'alt'} grow" data-st="${i}">${s.name}</button>`).join('')}</div>
     <textarea rows="5">${esc(caption)}</textarea><button type="button" class="full" data-send>📢 ወደ ቻናል ላክ</button><button type="button" class="light full" data-close>ተው</button></div>`;
@@ -766,7 +766,7 @@ function listify(t, numbered) {
 }
 function textTools() {
   $$('textarea').forEach(t => {
-    if (t.dataset.tools || !t.matches('[data-dzx], [name$="Am"], [name$="En"], .cardmodal textarea')) return;
+    if (t.dataset.tools || !t.matches('[data-dzx], [name$="Am"], [name$="En"], .cardmodal textarea') || t.name.startsWith('offers')) return;
     t.dataset.tools = 1;
     const bar = document.createElement('span'); bar.className = 'row'; bar.style.cssText = 'gap:6px;margin:4px 0';
     for (const [label, numbered] of [['1. 2. 3.', true], ['• • •', false]]) {

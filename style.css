@@ -236,3 +236,10 @@ footer img{border-radius:50%}
 .tiles .tile .pic .ic{width:24px;height:24px;color:#fff}
 .tiles .tile span{display:block;max-width:none;padding:1px 3px;border-radius:10px;background:#ffffffe8;color:#101c38;white-space:nowrap;font-size:.6rem;letter-spacing:-.02em}
 .tiles .tile.on{border:0}.tiles .tile.on .pic,.tiles .tile.on img{background:linear-gradient(145deg,#ffd45a,#f0a500)}.tiles .tile.on span{background:#ffc928}
+
+/* አረንጓዴ ግሎ እና zoom የሚያደርጉ ማስታወቂያዎች */
+.offers{display:grid;gap:10px;margin:14px 6px}
+.offer{background:linear-gradient(135deg,#00a650,#007a3d);color:#fff;font-weight:800;text-align:center;border-radius:14px;padding:11px 14px;animation:offer 1.6s ease-in-out infinite;overflow-wrap:anywhere}
+.offer:nth-child(even){animation-delay:.8s}
+@keyframes offer{0%,100%{transform:scale(.97);box-shadow:0 0 6px #00d96b80}50%{transform:scale(1.03);box-shadow:0 0 22px 4px #00e676b0}}
+@media(prefers-reduced-motion:reduce){.offer{animation:none}}
