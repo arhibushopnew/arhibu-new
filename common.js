@@ -18,6 +18,9 @@ const THEMES = {
   love: ['የፍቅር ቀን', 'መልካም የፍቅር ቀን!', ['❤️','💝','🌹','💕'], 1, '#fff0f4,#fdf4ff'],
   sale: ['ታላቅ ቅናሽ', 'ታላቅ ቅናሽ!', ['🏷️','🔥','🎈','💥','🎈'], 1, '#fff3e6,#eef2ff']
 };
+// የበዓል ስምና ሰላምታ በእንግሊዝኛ
+const GREET_EN = { genna: 'Merry Christmas!', newyear: 'Happy New Year!', timket: 'Happy Timket!', adwa: 'Happy Adwa Victory Day!', fasika: 'Happy Easter!',
+  eid: 'Eid Mubarak!', enkutatash: 'Happy Ethiopian New Year!', meskel: 'Happy Meskel!', love: "Happy Valentine's Day!", sale: 'Big Sale!' };
 let shownTheme;
 // አድሚን የሚመርጣቸው ፎንቶች (የተመረጠው ብቻ ይወርዳል)
 const FONTS = {
@@ -41,7 +44,8 @@ function setBg(url) {
 }
 function applyTheme(s) {
   applyFonts(s);
-  const key = (s.theme || '') + '|' + (s.bgImage || ''); if (key === shownTheme) return; shownTheme = key;
+  const en = get('lang', 'am') === 'en';
+  const key = (s.theme || '') + '|' + (s.bgImage || '') + '|' + en; if (key === shownTheme) return; shownTheme = key;
   $('#fx')?.remove(); $('#greet')?.remove();
   const th = THEMES[s.theme], st = document.body.style;
   const own = /^https?:\/\//.test(s.bgImage || '');
@@ -51,7 +55,7 @@ function applyTheme(s) {
   const photo = s.theme === 'genna';
   document.body.classList.toggle('bg-genna', photo && !s.bgImage);
   if (!th) return;
-  $('#top').insertAdjacentHTML('afterend', `<div id="greet">${photo ? '' : th[2][1]} <b>${th[1]}</b> ${photo ? '' : th[2][1]}</div>`);
+  $('#top').insertAdjacentHTML('afterend', `<div id="greet">${photo ? '' : th[2][1]} <b>${en ? GREET_EN[s.theme] : th[1]}</b> ${photo ? '' : th[2][1]}</div>`);
   if (photo) return;
   // negative delays: the screen is already full at the start and the loop never pauses
   const fx = document.createElement('div'); fx.id = 'fx'; fx.setAttribute('aria-hidden', 'true'); fx.className = th[3] ? 'rise' : '';

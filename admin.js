@@ -70,7 +70,7 @@ chat: () => { const g = {}; D.messages.forEach(m => (g[m.device] ||= []).push(m)
 products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:1,discount:0};
   return `<form class="box" id="product"><h3>${edit?'ምርት ማስተካከል':'አዲስ ምርት'}</h3>
   <input name="nameAm" placeholder="ስም (አማርኛ)" value="${esc(p.nameAm)}" required><input name="nameEn" placeholder="Name (English)" value="${esc(p.nameEn)}">
-  <textarea name="descAm" placeholder="መግለጫ">${esc(p.descAm)}</textarea><textarea name="descEn" placeholder="Description">${esc(p.descEn)}</textarea>
+  <textarea name="descAm" rows="6" placeholder="መግለጫ">${esc(p.descAm)}</textarea><textarea name="descEn" rows="6" placeholder="Description">${esc(p.descEn)}</textarea>
   <label>ምድብ<select name="category">${D.categories.map(c=>`<option value="${c.id}" ${c.id===p.category?'selected':''}>${esc(c.am)}</option>`).join('')}</select></label>
   <div class="row"><label class="grow">ዋጋ<input name="price" type="number" min="1" step="0.01" required value="${p.price??''}"></label><label class="grow">ቅናሽ %<input name="discount" type="number" min="0" max="90" value="${p.discount}"></label><label class="grow">ክምችት<input name="stock" type="number" min="0" required value="${p.stock}"></label></div>
   <div class="row">${p.photos.map(u=>`<label>${/\.(mp4|webm)$/i.test(u) ? `<video class="thumb" src="${esc(u)}#t=0.1" muted preload="metadata"></video>` : `<img class="thumb" src="${esc(u)}">`}<br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
@@ -291,7 +291,7 @@ async function loadSells() {
   try {
     sells = (await asAdmin(t => rpc('sell_list', {}, t))).list;
     html = sells.map(x => `<details class="box fold" data-sell="${x.id}" ${fold('s:'+x.id)}><summary><div class="grow"><b>${esc(x.name)}</b><span>${esc(x.seller)}${x.at ? ' · ' + dt(x.at) : ''}</span></div><div class="end"><b>${money(x.price)} ብር</b><span>${{ new: '⏳ አዲስ', listed: '✅ ሱቅ ላይ', rejected: '❌ ውድቅ' }[x.status]}</span></div></summary><div class="body">
-      ${x.at ? `<p class="mut">የገባበት፦ ${dt(x.at)}${x.doneAt ? '<br>የተወሰነበት፦ ' + dt(x.doneAt) : ''}</p>` : ''}<p>👤 ${esc(x.seller)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.contact ? ` · ${esc(x.contact)}` : ''}<br>${x.cond === 'new' ? 'አዲስ' : 'ያገለገለ'} · ${money(x.price)} ብር × ${x.qty}<br>${esc(x.desc)}</p>
+      ${x.at ? `<p class="mut">የገባበት፦ ${dt(x.at)}${x.doneAt ? '<br>የተወሰነበት፦ ' + dt(x.doneAt) : ''}</p>` : ''}<p>👤 ${esc(x.seller)} · <a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>${x.contact ? ` · ${esc(x.contact)}` : ''}<br>${x.cond === 'new' ? 'አዲስ' : 'ያገለገለ'} · ${money(x.price)} ብር × ${x.qty}<br><span style="white-space:pre-line">${esc(x.desc)}</span></p>
       <div class="row" style="flex-wrap:wrap">${x.photos.map(n => `<button type="button" class="light" data-ph="${esc(n)}">📷</button>`).join('')}</div>
       ${x.status === 'listed' ? `<p>ተሽጦ የደረሰ፦ ${x.sold} · ለባለቤቱ (80%)፦ <b>${money(x.money * .8)} ብር</b> · የእርስዎ (20%)፦ ${money(x.money * .2)} ብር</p>`
         : `<label>ስም<input data-k="nameAm" value="${esc(x.name)}"></label><label>መሸጫ ዋጋ<input data-k="price" type="number" value="${x.price}"></label><label>ብዛት<input data-k="stock" type="number" value="${x.qty}"></label>
@@ -358,8 +358,9 @@ function dzMisc(cv, logo, bg) {
   dzLogo(g, logo, 540, 135, 100);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   g.shadowColor = light ? '#ffffff' : '#000000cc'; g.shadowBlur = 22;
-  g.fillStyle = ink; let y = dzWrap(g, title, 540, 960, 960, 92, 2, 900);
-  g.fillStyle = acc; y = dzWrap(g, sub, 540, y + 6, 880, 46, 3, 700);
+  g.fillStyle = ink; const many = /\n/.test(sub.trim()), end = dz.photo ? 1320 : 1560;
+  let y = dzWrap(g, title, 540, many ? 720 : 960, 960, 92, 2, 900, 320);
+  g.fillStyle = acc; y = dzWrap(g, sub, 540, y + 6, 880, many ? 52 : 46, 3, 700, end - y);
   g.shadowColor = 'transparent'; g.shadowBlur = 0;
   let top = Math.max(y, 1180);
   if (cta.trim()) { dzBox(g, 70, top, 480, 104, 52, '#ffc928'); g.fillStyle = '#10204a'; dzFit(g, cta, 310, top + 68, 420, 46, 900); top += 130; }
@@ -379,16 +380,30 @@ function dzBox(g, x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, 
 function dzGrad(g, W, H, colors) { const x = g.createLinearGradient(0, 0, W, H); colors.forEach((c, i) => x.addColorStop(i / (colors.length - 1), c)); return x; }
 const dzGold = (g, W, H) => dzGrad(g, W, H, ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420']);
 function dzFit(g, text, x, y, max, px, w = 800) { dzFont(g, px, w); while (g.measureText(text).width > max && px > 14) dzFont(g, px -= 2, w); g.fillText(text, x, y, max); }
-// ረጅም ጽሑፍን በመስመር ከፍሎ ይጽፋል፤ የሚቀጥለውን ቦታ ይመልሳል
-function dzWrap(g, text, x, y, max, px, lines, w = 800) {
-  let out;
+// ረጅም ጽሑፍን በመስመር ከፍሎ ይጽፋል፤ የሚቀጥለውን ቦታ ይመልሳል። Enter እና ቁጥር ዝርዝር ይጠበቃሉ
+function dzWrap(g, text, x, y, max, px, lines, w = 800, maxH = Infinity) {
+  const paras = text.trim().split('\n'), list = paras.length > 1 && paras.some(p => /^\s*(\d+[.)]|•)\s/.test(p));
+  if (paras.length > 1) lines = Math.max(lines, paras.length + 2);
+  let out, wide;
   for (;;) {
-    dzFont(g, px, w); out = [''];
-    for (const word of text.split(/\s+/)) { const t = (out[out.length - 1] + ' ' + word).trim(); if (g.measureText(t).width > max && out[out.length - 1]) out.push(word); else out[out.length - 1] = t; }
-    if ((out.length <= lines && out.every(l => g.measureText(l).width <= max)) || px <= 24) break;
-    px -= 3;
+    dzFont(g, px, w); out = [];
+    for (const p of paras) {
+      const mark = list && p.match(/^\s*(\d+[.)]|•)\s+/), pad = mark ? g.measureText(mark[0]).width : 0;
+      let line = '', indent = 0;
+      for (const word of p.trim().split(/\s+/)) {
+        const t = line ? line + ' ' + word : word;
+        if (line && g.measureText(t).width > max - indent) { out.push([line, indent]); line = word; indent = pad; } else line = t;
+      }
+      out.push([line, indent]);
+    }
+    wide = Math.max(...out.map(([l, n]) => g.measureText(l).width + n));
+    if ((out.length <= lines && wide <= max && out.length * px * 1.25 <= maxH) || px <= 20) break;
+    px -= 2;
   }
-  out.forEach((l, i) => g.fillText(l, x, y + i * px * 1.25, max));
+  const align = g.textAlign;
+  if (list) { g.textAlign = 'left'; x -= Math.min(wide, max) / 2; }
+  out.forEach(([l, n], i) => g.fillText(l, x + n, y + i * px * 1.25, max - n));
+  g.textAlign = align;
   return y + out.length * px * 1.25;
 }
 function dzQR(g, text, x, y, size) {
@@ -422,8 +437,8 @@ function dzBanner(cv, logo, art) {
   const tx = tall ? 540 : 530, lx = tall ? 290 : 250, ly = tall ? 170 : 150;
   dzLogo(g, logo, lx, ly, 80); g.textAlign = 'left'; g.fillStyle = st.ink; dzFont(g, 68, 900); g.fillText('ARHIBU', lx + 105, ly - 2); g.fillStyle = st.acc; g.fillText('Market', lx + 105, ly + 68);
   g.textAlign = 'center'; g.fillStyle = st.ink;
-  let y = dzWrap(g, title, tx, tall ? 390 : 360, tall ? 920 : 860, tall ? 104 : 96, 2, 900);
-  g.fillStyle = st.acc; y = dzWrap(g, sub, tx, y + 20, tall ? 880 : 840, tall ? 52 : 46, 3, 700);
+  let y = dzWrap(g, title, tx, tall ? 390 : 360, tall ? 920 : 860, tall ? 104 : 96, 2, 900, tall ? 300 : 240);
+  g.fillStyle = st.acc; y = dzWrap(g, sub, tx, y + 20, tall ? 880 : 840, tall ? 52 : 46, 3, 700, (tall ? 1110 : 790) - y);
   const P = tall ? { x: 100, y: Math.max(y + 10, 740), w: 880, b: 1520 } : { x: 1040, y: 80, w: 800, b: 920 };
   P.h = P.b - P.y;
   g.shadowColor = '#0006'; g.shadowBlur = 45; g.shadowOffsetY = 20; dzBox(g, P.x, P.y, P.w, P.h, 44, '#fff'); g.shadowColor = 'transparent';
@@ -492,7 +507,7 @@ async function dzUI() {
     ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[0])).join('')) + (misc ? '' : '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join('')))}
     <canvas id="dzcv" style="display:block;margin:auto;max-width:100%;max-height:70vh;border-radius:10px"></canvas>${card ? '<canvas id="dzcv2" style="display:block;margin:10px auto 0;max-width:100%;border-radius:10px"></canvas>' : ''}
     ${card ? Object.entries({ name: 'ስም', title: 'የሥራ ድርሻ', phone: 'ስልክ', telegram: 'Telegram', address: 'አድራሻ' }).map(([k, n]) => `<label>${n}<input data-dzw="${k}" value="${esc(dz.who[k])}" maxlength="60"></label>`).join('')
-      : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120"></label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
+      : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}${i < 2 ? `<textarea data-dzx="${i}" rows="${i ? 5 : 2}" maxlength="${i ? 400 : 120}">${esc(dz.text[i])}</textarea>` : `<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120">`}</label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
     ${card ? row(btn('data-dzdo="front"', 1, 'ፊት አስቀምጥ') + btn('data-dzdo="back"', 1, 'ጀርባ አስቀምጥ') + btn('data-dzdo="sheet"', 0, 'A4 ፊት (10)') + btn('data-dzdo="sheet2"', 0, 'A4 ጀርባ (10)'))
       : row(btn('data-dzdo="save"', 1, 'ምስሉን አስቀምጥ') + btn('data-dzdo="post"', 0, 'ወደ ቻናል ላክ'))}</div>`;
   let logo, art;
@@ -736,3 +751,40 @@ body.bg-custom .atitle .ic{border-radius:50%}
 body.bg-custom #view .box:not(.s-done):not(.s-paid):not(.s-dep){background:rgba(255,255,255,.86)}
 body.bg-custom #view>p,body.bg-custom #work>p,body.bg-custom #staff>p,body.bg-custom #sells>p{background:rgba(255,255,255,.88);border-radius:12px;padding:8px 12px}
 `;
+
+// ===== ወደ ታች መጻፍ፤ ቁጥርና ነጥብ ዝርዝር =====
+const LIST = /^(\s*)(?:(\d+)([.)])|•)\s+/;
+function setText(t, value, at) { t.value = value; t.focus(); t.setSelectionRange(at, at); t.dispatchEvent(new Event('input', { bubbles: true })); }
+// የተመረጡትን (ወይም ያሉበትን) መስመሮች ቁጥር/ነጥብ ይሰጣል
+function listify(t, numbered) {
+  const v = t.value, a = v.lastIndexOf('\n', t.selectionStart - 1) + 1, from = t.selectionStart === 0 ? 0 : a;
+  let b = v.indexOf('\n', t.selectionEnd); if (b < 0) b = v.length;
+  if (t.selectionStart === t.selectionEnd) b = v.length;
+  let n = Number(v.slice(0, from).trimEnd().split('\n').pop().match(LIST)?.[2] || 0);
+  const out = v.slice(from, b).split('\n').map((l, i, all) => l.trim() || all.length === 1 ? (numbered ? `${++n}. ` : '• ') + l.replace(LIST, '') : l).join('\n');
+  setText(t, v.slice(0, from) + out + v.slice(b), from + out.length);
+}
+function textTools() {
+  $$('textarea').forEach(t => {
+    if (t.dataset.tools || !t.matches('[data-dzx], [name$="Am"], [name$="En"], .cardmodal textarea')) return;
+    t.dataset.tools = 1;
+    const bar = document.createElement('span'); bar.className = 'row'; bar.style.cssText = 'gap:6px;margin:4px 0';
+    for (const [label, numbered] of [['1. 2. 3.', true], ['• • •', false]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'light'; b.textContent = label; b.style.cssText = 'padding:6px 14px;font-size:.85rem';
+      b.onclick = e => { e.preventDefault(); e.stopPropagation(); listify(t, numbered); };
+      bar.append(b);
+    }
+    (t.closest('label') || t).after(bar); // label ውስጥ ከሆነ መለያው ቁልፉን እንዳይነካ
+    // Enter ሲነካ ቀጣዩ ቁጥር በራሱ ይመጣል፤ ባዶ መስመር ላይ Enter ዝርዝሩን ያቆማል
+    t.addEventListener('beforeinput', e => {
+      if (e.inputType !== 'insertLineBreak') return;
+      const v = t.value, at = t.selectionStart, a = v.lastIndexOf('\n', at - 1) + 1, line = v.slice(a, at), m = at && line.match(LIST);
+      if (!m) return;
+      e.preventDefault();
+      if (line === m[0]) return setText(t, v.slice(0, a) + v.slice(t.selectionEnd), a);
+      const next = '\n' + (m[2] ? `${+m[2] + 1}${m[3]} ` : '• ');
+      setText(t, v.slice(0, at) + next + v.slice(t.selectionEnd), at + next.length);
+    });
+  });
+}
+new MutationObserver(textTools).observe(document.body, { childList: true, subtree: true });

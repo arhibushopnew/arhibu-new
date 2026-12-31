@@ -40,7 +40,7 @@ const SLIDES = ['all','all','all','all','deals','all','all','request','https://t
 let topAt = 0, topTimer;
 function top10() {
   const el = $('#top10'); clearTimeout(topTimer); if (!el) return;
-  el.innerHTML = SLIDES.map(x => `<a href="${x.link}" draggable="false"${x.link.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><img data-src="${x.src}" alt="ARHIBU Market" draggable="false"></a>`).join('')
+  el.innerHTML = SLIDES.map(x => `<a href="${x.link}" draggable="false"${x.link.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}><img data-src="${lang === 'en' ? x.src.replace(/slide-(?!01)/, 'slide-en-') : x.src}" alt="ARHIBU Market" draggable="false"></a>`).join('')
     + `<div class="dots">${SLIDES.map((_, i) => `<i data-to="${i}"></i>`).join('')}</div>`;
   const n = SLIDES.length, links = $$('a', el);
   const show = to => {
