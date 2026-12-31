@@ -250,7 +250,7 @@ async function channelCard(p) {
   const src = p.photos.find(u => !/\.(mp4|webm)$/i.test(u));
   if (!src) return toast('ይህ ምርት ፎቶ የለውም');
   const url = new URL(`./#/p/${p.id}`, location.href).href;
-  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${p.descAm.replace(/^[ \t]*\*[ \t]*/gm, '🎁 ').slice(0, 600)}` : ''}\n\n${contactLines()}`;
+  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${plain(p.descAm).replace(/^[ \t]*\*[ \t]*/gm, '🎁 ').slice(0, 600)}` : ''}\n\n${contactLines()}`;
   const el = document.createElement('div'); el.className = 'cardmodal';
   el.innerHTML = `<div class="box"><canvas></canvas><div class="row">${CARD_STYLES.map((s, i) => `<button type="button" class="${i ? 'light' : 'alt'} grow" data-st="${i}">${s.name}</button>`).join('')}</div>
     <textarea rows="5">${esc(caption)}</textarea><button type="button" class="full" data-send>📢 ወደ ቻናል ላክ</button><button type="button" class="light full" data-close>ተው</button></div>`;
@@ -380,31 +380,51 @@ function dzBox(g, x, y, w, h, r, fill) { g.beginPath(); g.roundRect(x, y, w, h, 
 function dzGrad(g, W, H, colors) { const x = g.createLinearGradient(0, 0, W, H); colors.forEach((c, i) => x.addColorStop(i / (colors.length - 1), c)); return x; }
 const dzGold = (g, W, H) => dzGrad(g, W, H, ['#8a6420', '#f6e27a', '#b88a2e', '#fff4b8', '#c59a39', '#f6e27a', '#8a6420']);
 function dzFit(g, text, x, y, max, px, w = 800) { dzFont(g, px, w); while (g.measureText(text).width > max && px > 14) dzFont(g, px -= 2, w); g.fillText(text, x, y, max); }
-// ረጅም ጽሑፍን በመስመር ከፍሎ ይጽፋል፤ የሚቀጥለውን ቦታ ይመልሳል። Enter እና ቁጥር ዝርዝር ይጠበቃሉ
+// ቅርጽ ያለው ረጅም ጽሑፍን በመስመር ከፍሎ ይጽፋል፤ የሚቀጥለውን ቦታ ይመልሳል። Enter እና ቁጥር ዝርዝር ይጠበቃሉ
 function dzWrap(g, text, x, y, max, px, lines, w = 800, maxH = Infinity) {
-  const paras = text.trim().split('\n'), list = paras.length > 1 && paras.some(p => /^\s*(\d+[.)]|•)\s/.test(p));
+  const paras = richLines(text.trim()), words = paras.map(p => p.map(r => r.t).join(''));
+  const list = paras.length > 1 && words.some(p => /^\s*(\d+[.)]|•)\s/.test(p));
   if (paras.length > 1) lines = Math.max(lines, paras.length + 2);
-  let out, wide;
+  const base = g.fillStyle, family = document.body.style.fontFamily || 'system-ui, "Noto Sans Ethiopic", sans-serif';
+  const font = r => { const size = px * (RSIZES[r.z] || 1); g.font = `${r.i ? 'italic ' : ''}${r.b ? 900 : w} ${size}px ${r.f ? `"${fontName(r.f)}", ` : ''}${family}`; return size; };
+  let out, wide, high;
   for (;;) {
-    dzFont(g, px, w); out = [];
-    for (const p of paras) {
-      const mark = list && p.match(/^\s*(\d+[.)]|•)\s+/), pad = mark ? g.measureText(mark[0]).width : 0;
-      let line = '', indent = 0;
-      for (const word of p.trim().split(/\s+/)) {
-        const t = line ? line + ' ' + word : word;
-        if (line && g.measureText(t).width > max - indent) { out.push([line, indent]); line = word; indent = pad; } else line = t;
+    out = [];
+    paras.forEach((runs, k) => {
+      const mark = list && words[k].match(/^\s*(\d+[.)]|•)\s+/);
+      font({}); const pad = mark ? g.measureText(mark[0]).width : 0;
+      let line = { items: [], w: 0, indent: 0, size: px, al: runs.find(r => r.al)?.al };
+      for (const r of runs) for (const tok of r.t.match(/\s+|\S+/g) || []) {
+        const size = font(r), tw = g.measureText(tok).width, space = !tok.trim();
+        if (!space && line.items.length && line.w + tw > max - line.indent) { out.push(line); line = { items: [], w: 0, indent: pad, size: px, al: line.al }; }
+        if (space && !line.items.length) continue;
+        line.items.push({ r, tok, tw }); line.w += tw; line.size = Math.max(line.size, size);
       }
-      out.push([line, indent]);
-    }
-    wide = Math.max(...out.map(([l, n]) => g.measureText(l).width + n));
-    if ((out.length <= lines && wide <= max && out.length * px * 1.25 <= maxH) || px <= 20) break;
+      out.push(line);
+    });
+    wide = Math.max(...out.map(l => l.w + l.indent)); high = out.reduce((n, l) => n + l.size * 1.25, 0);
+    if ((out.length <= lines && wide <= max && high <= maxH) || px <= 20) break;
     px -= 2;
   }
-  const align = g.textAlign;
-  if (list) { g.textAlign = 'left'; x -= Math.min(wide, max) / 2; }
-  out.forEach(([l, n], i) => g.fillText(l, x + n, y + i * px * 1.25, max - n));
-  g.textAlign = align;
-  return y + out.length * px * 1.25;
+  const align = g.textAlign, block = Math.min(wide, max);
+  g.textAlign = 'left';
+  let top = y;
+  for (const l of out) {
+    const al = l.al || (list ? 'list' : 'center'), by = top + l.size - px;
+    let cx = al === 'center' ? x - l.w / 2 : al === 'right' ? x + max / 2 - l.w : x - block / 2 + l.indent;
+    for (const { r, tok, tw } of l.items) {
+      const size = font(r);
+      if (r.hl) { g.fillStyle = '#ffe45c'; g.fillRect(cx, by - size * .9, tw, size * 1.18); }
+      g.fillStyle = r.c || (r.hl ? '#10204a' : base);
+      g.fillText(tok, cx, by);
+      if (r.u) g.fillRect(cx, by + size * .14, tw, Math.max(2, size / 14));
+      if (r.s) g.fillRect(cx, by - size * .32, tw, Math.max(2, size / 14));
+      cx += tw;
+    }
+    top += l.size * 1.25;
+  }
+  g.fillStyle = base; g.textAlign = align;
+  return top;
 }
 function dzQR(g, text, x, y, size) {
   const q = qrcode(0, 'M'); q.addData(text); q.make();
@@ -507,7 +527,7 @@ async function dzUI() {
     ${card ? row(DZ_CARDS.map((n, i) => btn(`data-dzc="${i}"`, i === dz.card, n)).join('')) : row(DZ_ADS.map((a, i) => btn(`data-dza="${i}"`, i === dz.ad, a[0])).join('')) + (misc ? '' : '<small>ቀለም</small>' + row(DZ_THEMES.map((t, i) => btn(`data-dzt="${i}"`, i === dz.theme, t.n)).join('')))}
     <canvas id="dzcv" style="display:block;margin:auto;max-width:100%;max-height:70vh;border-radius:10px"></canvas>${card ? '<canvas id="dzcv2" style="display:block;margin:10px auto 0;max-width:100%;border-radius:10px"></canvas>' : ''}
     ${card ? Object.entries({ name: 'ስም', title: 'የሥራ ድርሻ', phone: 'ስልክ', telegram: 'Telegram', address: 'አድራሻ' }).map(([k, n]) => `<label>${n}<input data-dzw="${k}" value="${esc(dz.who[k])}" maxlength="60"></label>`).join('')
-      : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}${i < 2 ? `<textarea data-dzx="${i}" rows="${i ? 5 : 2}" maxlength="${i ? 400 : 120}">${esc(dz.text[i])}</textarea>` : `<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120">`}</label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
+      : ['ርዕስ', 'ዝርዝር', 'ቁልፍ'].map((n, i) => `<label>${n}${i < 2 ? `<textarea data-dzx="${i}" rows="${i ? 5 : 2}" maxlength="${i ? 900 : 300}">${esc(dz.text[i])}</textarea>` : `<input data-dzx="${i}" value="${esc(dz.text[i])}" maxlength="120">`}</label>`).join('') + `<label>ፎቶ (አማራጭ)<input type="file" id="dzfile" accept="image/*"></label>${dz.photo ? btn('data-dzdo="nophoto"', 0, 'ፎቶውን አስወግድ') : ''}`}
     ${card ? row(btn('data-dzdo="front"', 1, 'ፊት አስቀምጥ') + btn('data-dzdo="back"', 1, 'ጀርባ አስቀምጥ') + btn('data-dzdo="sheet"', 0, 'A4 ፊት (10)') + btn('data-dzdo="sheet2"', 0, 'A4 ጀርባ (10)'))
       : row(btn('data-dzdo="save"', 1, 'ምስሉን አስቀምጥ') + btn('data-dzdo="post"', 0, 'ወደ ቻናል ላክ'))}</div>`;
   let logo, art;
@@ -519,11 +539,12 @@ async function dzUI() {
   if (misc) try { bg = dz.bgs[dz.bg] ||= await bitmap(bgFile(dz.bg)); } catch { toast(bgFile(dz.bg) + ' አልተጫነም'); }
   if (!cv.isConnected) return;
   const draw = () => { if (card) { dzCard(cv, logo, 0); dzCard($('#dzcv2', root), logo, 1); } else if (misc) dzMisc(cv, logo, bg); else dzBanner(cv, logo, art); };
-  draw();
+  const fonts = () => Promise.all([...dz.text.join(' ').matchAll(/\[f=([a-z]+)\]/g)].map(m => fontName(m[1])).filter(Boolean).map(n => document.fonts.load(`40px "${n}"`, 'አA'))).catch(() => {});
+  draw(); fonts().then(draw);
   root.oninput = e => {
     const d = e.target.dataset;
     if (d.dzw) { dz.who[d.dzw] = e.target.value; try { localStorage.setItem('dzwho', JSON.stringify(dz.who)); } catch {} draw(); }
-    if (d.dzx) { dz.text[d.dzx] = e.target.value; draw(); }
+    if (d.dzx) { dz.text[d.dzx] = e.target.value; draw(); if (/\[f=/.test(e.target.value)) fonts().then(draw); }
   };
   root.onchange = async e => { if (e.target.id !== 'dzfile' || !e.target.files[0]) return; try { dz.photo = await createImageBitmap(e.target.files[0]); dzUI(); } catch { toast('ፎቶውን ማንበብ አልተቻለም'); } };
   root.onclick = async e => {
@@ -541,7 +562,7 @@ async function dzUI() {
       try {
         const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
         image = await upload(new File([blob], 'ad.jpg', { type: 'image/jpeg' }));
-        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${dz.text[0]}\n${dz.text[1]}\n\n${contactLines()}`, link: dzSite() + '#/p/home' }, t));
+        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${plain(dz.text[0])}\n${plain(dz.text[1])}\n\n${contactLines()}`, link: dzSite() + '#/p/home' }, t));
         let res = {};
         for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
         if (res.status && !res.ok) { removeFiles([image]); throw new Error(res.detail || 'error'); }
@@ -775,6 +796,7 @@ function textTools() {
       bar.append(b);
     }
     (t.closest('label') || t).after(bar); // label ውስጥ ከሆነ መለያው ቁልፉን እንዳይነካ
+    if (!t.closest('.cardmodal')) formatBar(t, bar); // ቴሌግራም caption ቅርጽ አይቀበልም
     // Enter ሲነካ ቀጣዩ ቁጥር በራሱ ይመጣል፤ ባዶ መስመር ላይ Enter ዝርዝሩን ያቆማል
     t.addEventListener('beforeinput', e => {
       if (e.inputType !== 'insertLineBreak') return;
@@ -786,5 +808,55 @@ function textTools() {
       setText(t, v.slice(0, at) + next + v.slice(t.selectionEnd), at + next.length);
     });
   });
+}
+// የተመረጠውን (ምንም ካልተመረጠ ያለበትን መስመር) ቅርጽ ይሰጣል
+function format(t, tag, val) {
+  let v = t.value, a = t.selectionStart, b = t.selectionEnd;
+  if (a === b) { a = v.lastIndexOf('\n', a - 1) + 1; if (t.selectionStart === 0) a = 0; b = v.indexOf('\n', t.selectionEnd); if (b < 0) b = v.length; }
+  let seg = v.slice(a, b);
+  const same = tag ? new RegExp(`\\[\\/?${tag}(=[^\\]]*)?\\]`, 'g') : RICH, had = seg.search(same) >= 0;
+  seg = seg.replace(same, '');
+  // መቀያየር፦ ቀለም/መጠን/ፎንት ይተካል፤ ደማቅ ወዘተ ዳግም ሲነካ ይጠፋል
+  if (tag && (val || (val === undefined && !had)))
+    seg = seg.split('\n').map(l => { const head = l.match(/^\s*(?:\*|\d+[.)]|•)?\s*/)[0], body = l.slice(head.length); return body ? `${head}[${tag}${val ? '=' + val : ''}]${body}[/${tag}]` : l; }).join('\n');
+  setText(t, v.slice(0, a) + seg + v.slice(b), a);
+  t.setSelectionRange(a, a + seg.length);
+}
+const RNAMES = { red: 'ቀይ', orange: 'ብርቱካናማ', gold: 'ወርቃማ', green: 'አረንጓዴ', blue: 'ሰማያዊ', purple: 'ወይንጠጅ', pink: 'ሮዝ', black: 'ጥቁር', white: 'ነጭ' };
+function formatBar(t, after) {
+  const bar = document.createElement('span'); bar.className = 'fbar';
+  const button = (html, label, run) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'light'; b.innerHTML = html; b.setAttribute('aria-label', label);
+    b.onpointerdown = e => e.preventDefault(); // የተመረጠው ጽሑፍ እንዳይለቅ
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); run(); };
+    bar.append(b);
+  };
+  const pick = (title, options, tag) => {
+    const s = document.createElement('select'); s.setAttribute('aria-label', title);
+    s.innerHTML = `<option value="-">${title}</option>` + options.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+    s.onchange = e => { e.stopPropagation(); if (s.value !== '-') format(t, tag, s.value); s.value = '-'; };
+    s.oninput = e => e.stopPropagation();
+    bar.append(s);
+  };
+  button('<b>B</b>', 'bold', () => format(t, 'b'));
+  button('<i>I</i>', 'italic', () => format(t, 'i'));
+  button('<u>U</u>', 'underline', () => format(t, 'u'));
+  button('<s>S</s>', 'strike', () => format(t, 's'));
+  button('🖍', 'highlight', () => format(t, 'hl'));
+  button('↔', 'center', () => format(t, 'center'));
+  button('⇥', 'right', () => format(t, 'right'));
+  button('✖', 'clear', () => format(t, ''));
+  pick('ቀለም', Object.entries(RNAMES), 'c');
+  pick('መጠን', [['s', 'ትንሽ'], ['', 'መደበኛ'], ['l', 'ትልቅ'], ['xl', 'በጣም ትልቅ']], 'z');
+  pick('ፎንት', [['', 'መደበኛ'], ...Object.values(FONTS).flatMap(list => Object.entries(list).map(([k, [n]]) => [k, n]))], 'f');
+  const color = document.createElement('input'); color.type = 'color'; color.value = '#e02424'; color.setAttribute('aria-label', 'color');
+  color.oninput = e => e.stopPropagation(); color.onchange = e => { e.stopPropagation(); format(t, 'c', color.value); };
+  bar.append(color);
+  after.after(bar);
+  if (t.dataset.dzx !== undefined) return; // ዲዛይን ላይ ምስሉ ራሱ ቅድመ እይታ ነው
+  const view = document.createElement('span'); view.className = 'rprev'; view.dataset.raw = 1; // ቋንቋ ቀያሪው እንዳይነካው
+  bar.after(view);
+  const show = () => { const on = t.value.search(RICH) >= 0; view.hidden = !on; view.innerHTML = on ? rich(t.value) : ''; };
+  t.addEventListener('input', show); show();
 }
 new MutationObserver(textTools).observe(document.body, { childList: true, subtree: true });

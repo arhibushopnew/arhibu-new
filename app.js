@@ -123,7 +123,7 @@ function offers(p) {
   if (r.min > 0) list.push(am ? `ከ ${money(r.min)} ብር በላይ ነፃ ዴሊቨሪ` : `Free delivery on orders over ${money(r.min)} ETB`);
   list.push(...String(L(S.settings, 'offersAm', 'offersEn') || '').split('\n'), ...String(L(p, 'descAm', 'descEn') || '').split('\n').filter(l => STAR.test(l)).map(l => l.replace(STAR, '')));
   const out = list.map(x => x.trim()).filter(Boolean);
-  return out.length ? `<div class="offers">${out.map(x => `<div class="offer">🎁 ${esc(x)}</div>`).join('')}</div>` : '';
+  return out.length ? `<div class="offers">${out.map(x => `<div class="offer">🎁 ${rich(x)}</div>`).join('')}</div>` : '';
 }
 const plainDesc = p => String(L(p, 'descAm', 'descEn') || '').split('\n').filter(l => !STAR.test(l)).join('\n').trim();
 function detail(id) {
@@ -132,7 +132,7 @@ function detail(id) {
   const share = (k, label) => `<button type="button" class="sh-${k}" data-pshare="${k}" data-id="${p.id}">${ico(SHARE_ICONS[k])}<span>${label}</span></button>`;
   return `<div class="pd"><div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
   <div class="box pinfo"><h2>${esc(L(p,'nameAm','nameEn'))}</h2><div class="pline">${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}</div>
-  ${plainDesc(p)?`<p class="pdesc">${esc(plainDesc(p))}</p>`:''}${offers(p)}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
+  ${plainDesc(p)?`<p class="pdesc">${rich(plainDesc(p))}</p>`:''}${offers(p)}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
   <div class="box"><h3>${t('shareit')}</h3><div class="shares">${share('tg','Telegram')}${share('wa','WhatsApp')}${share('photo',t('sharephoto'))}</div></div>
   <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<details><summary class="btn light">${t('write')}</summary><form id="rform" data-id="${p.id}"><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text" rows="2"></textarea><button>${t('submit')}</button></form></details>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div></div>`;
 }
@@ -323,7 +323,7 @@ function render() {
   // የማስታወቂያ ቁልፍ ወደ መነሻ ገጽ ይወስዳል
   if (location.hash === '#/p/home') history.replaceState(null, '', '#/');
   const [, page = '', id] = location.hash.split('/'), s = S.settings;
-  const text = (k,f) => () => `<div class="box"><h2>${t(k)}</h2><p style="white-space:pre-wrap">${esc(L(s,f+'Am',f+'En'))}</p></div>`;
+  const text = (k,f) => () => `<div class="box"><h2>${t(k)}</h2><p style="white-space:pre-wrap">${rich(L(s,f+'Am',f+'En'))}</p></div>`;
   const list = (k,a) => () => head(t(k)) + grid(a());
   const views = { '':home, chat:chatView, request:requestView, sell:sellView,
     all:list('featured',()=>filtered()), deals:list('deals',()=>S.products.filter(p=>p.discount).sort((a,b)=>b.discount-a.discount)), best:list('best',()=>S.products.filter(p=>p.sold).sort((a,b)=>b.sold-a.sold)),
@@ -331,7 +331,7 @@ function render() {
     track:()=>`<form class="box" id="trackf"><h2>${t('track')}</h2><input name="code" required placeholder="${t('code')}"><input name="phone" type="tel" required placeholder="${t('phone')}"><button>${t('track')}</button><div id="tres"></div></form><div class="box" id="live" hidden></div>`, p:()=>detail(id), cart:cartView, done:doneView, account, share:shareView,
     cats:()=>`<h2>${t('cats')}</h2><div class="grid">${S.categories.map(catTile).join('')}</div>`,
     wish:()=>`<h2>${t('wish')}</h2>${grid(S.products.filter(p=>wish.includes(p.id)))}`,
-    about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${esc(L(s,'aboutAm','aboutEn'))}</p></div>`,
+    about:()=>`<div class="box"><h2>${t('about')}</h2><p style="white-space:pre-wrap">${rich(L(s,'aboutAm','aboutEn'))}</p></div>`,
     contact:()=>`<div class="box"><h2>${t('contact')}</h2><p>${esc(L(s,'addressAm','addressEn'))}</p><p><a class="btn alt" href="https://t.me/${esc(s.telegram)}">Telegram @${esc(s.telegram)}</a></p><p><a class="btn" href="tel:${esc(s.whatsapp)}">📞 ${esc(s.whatsapp)}</a></p>${channelButtons()}</div>` };
   $('#view').innerHTML = (views[page] || home)(); top10(); board(); totals(); helloLabel(); seen.disconnect(); $$('video[data-auto]').forEach(v => seen.observe(v));
   document.documentElement.lang = lang; shell(page); tabs(); applyTheme(s);

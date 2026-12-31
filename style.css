@@ -243,3 +243,11 @@ footer img{border-radius:50%}
 .offer:nth-child(even){animation-delay:.8s}
 @keyframes offer{0%,100%{transform:scale(.97);box-shadow:0 0 6px #00d96b80}50%{transform:scale(1.03);box-shadow:0 0 22px 4px #00e676b0}}
 @media(prefers-reduced-motion:reduce){.offer{animation:none}}
+
+/* የጽሑፍ መሳሪያ ረድፍ እና ቅድመ እይታ */
+.fbar{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
+#view .fbar button{width:38px;height:36px;padding:0;font-size:.95rem}
+#view .fbar select{width:auto;flex:1;min-width:84px;margin:0;padding:6px;font-size:.82rem}
+#view .fbar input[type=color]{width:44px;height:36px;padding:2px;margin:0}
+.rprev{display:block;white-space:pre-wrap;overflow-wrap:anywhere;border:1px dashed var(--line);border-radius:12px;padding:10px;margin:0 0 10px;background:#fff;color:#44506b;font-weight:400}
+.rprev[hidden]{display:none}

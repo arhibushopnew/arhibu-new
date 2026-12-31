@@ -37,6 +37,42 @@ function applyFonts(s) {
   document.body.style.fontFamily = list.length ? [...list, 'system-ui', '"Noto Sans Ethiopic"', 'sans-serif'].join(',') : '';
   document.body.dataset.cards = ['medium', 'large'].includes(s.cardSize) ? s.cardSize : 'small';
 }
+// ---------- ቅርጽ ያለው ጽሑፍ (ደማቅ፣ ቀለም፣ መጠን…) ----------
+// HTML አይቀበልም፤ የተፈቀዱ ምልክቶች ብቻ ይተረጎማሉ፦ [b] [i] [u] [s] [hl] [center] [right] [c=red] [z=l] [f=serif]
+const RICH = /\[(\/?)(b|i|u|s|hl|center|right|c|z|f)(?:=(#[0-9a-fA-F]{6}|[a-z]{1,10}))?\]/g;
+const RCOLORS = { red: '#e02424', orange: '#f07800', gold: '#d9a400', green: '#00924a', blue: '#0757d8', purple: '#7b2cbf', pink: '#e0247a', black: '#111111', white: '#ffffff' };
+const RSIZES = { s: .8, l: 1.3, xl: 1.7 };
+const fontName = f => FONTS.am[f] ? `ar-am-${f}` : FONTS.en[f] ? `ar-en-${f}` : '';
+function richLines(text) {
+  const open = { b: 0, i: 0, u: 0, s: 0, hl: 0, center: 0, right: 0, c: [], z: [], f: [] };
+  return String(text ?? '').split('\n').map(line => {
+    const runs = []; let at = 0;
+    const add = t => { if (t) runs.push({ t, b: open.b > 0, i: open.i > 0, u: open.u > 0, s: open.s > 0, hl: open.hl > 0, al: open.center > 0 ? 'center' : open.right > 0 ? 'right' : '', c: open.c.at(-1) || '', z: open.z.at(-1) || '', f: open.f.at(-1) || '' }); };
+    for (const m of line.matchAll(RICH)) {
+      add(line.slice(at, m.index)); at = m.index + m[0].length;
+      const [, end, tag, val] = m;
+      if (Array.isArray(open[tag])) {
+        if (end) open[tag].pop();
+        else open[tag].push(tag === 'c' ? (val?.[0] === '#' ? val : RCOLORS[val] || '') : tag === 'z' ? (RSIZES[val] ? val : '') : (fontName(val) ? val : ''));
+      } else open[tag] = Math.max(0, open[tag] + (end ? -1 : 1));
+    }
+    add(line.slice(at));
+    return runs;
+  });
+}
+const plain = text => String(text ?? '').replace(RICH, '');
+function rich(text) {
+  const lines = richLines(text);
+  return lines.map((runs, n) => {
+    const html = runs.map(r => {
+      const css = [r.b && 'font-weight:900', r.i && 'font-style:italic', (r.u || r.s) && `text-decoration:${[r.u && 'underline', r.s && 'line-through'].filter(Boolean).join(' ')}`,
+        r.hl && 'background:#ffe45c;border-radius:3px;padding:0 2px', r.c ? `color:${r.c}` : r.hl && 'color:#10204a', r.z && `font-size:${RSIZES[r.z]}em`, r.f && `font-family:'${fontName(r.f)}'`].filter(Boolean).join(';');
+      return css ? `<span style="${css}">${esc(r.t)}</span>` : esc(r.t);
+    }).join('');
+    const al = runs.find(r => r.al)?.al;
+    return al ? `<span style="display:block;text-align:${al}">${html || ' '}</span>` : html + (n < lines.length - 1 ? '\n' : '');
+  }).join('');
+}
 // የጀርባ ፎቶ ከላይ እስከ ታች (ራስጌና ግርጌ ጀርባም) ይታያል
 function setBg(url) {
   if (url) document.body.style.setProperty('--bgimg', `url("${encodeURI(url)}")`);
