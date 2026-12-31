@@ -251,3 +251,4 @@ footer img{border-radius:50%}
 #view .fbar input[type=color]{width:44px;height:36px;padding:2px;margin:0}
 .rprev{display:block;white-space:pre-wrap;overflow-wrap:anywhere;border:1px dashed var(--line);border-radius:12px;padding:10px;margin:0 0 10px;background:#fff;color:#44506b;font-weight:400}
 .rprev[hidden]{display:none}
+.cardmodal .fbar button{width:48px;height:36px;padding:0;margin:0}

@@ -241,6 +241,15 @@ function drawCard(cv, p, st, photo, logo) {
   g.fillStyle = st.accent; box(290, 1205, 500, 84, 42); g.fill(); g.fillStyle = '#062a78'; font(42, 900); g.fillText('🛒 አሁን ይዘዙ', 540, 1262);
 }
 // ከ"ቅንብር" የሚነበቡ የመገናኛ መረጃዎች
+// ቴሌግራም የሚፈቅዳቸው ብቻ (ደማቅ፣ ዘንበል፣ ስር/መሃል መስመር)፤ SQL ካልተስኬደ ተራ ጽሑፉ ይሄዳል
+function tgCaption(text) {
+  const out = { caption: plain(text).slice(0, 1000) };
+  if (plain(text).length > 1000) return out;
+  const html = richLines(text).map(runs => runs.map(r => ['b', 'i', 'u', 's'].reduce((h, k) => r[k] ? `<${k}>${h}</${k}>` : h,
+    r.t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'))).join('')).join('\n');
+  if (/<[bius]>/.test(html)) out.html = html;
+  return out;
+}
 function contactLines() {
   const s = D.settings || {}, num = String(s.whatsapp || '0983474897').replace(/\D/g, '').replace(/^0/, '251');
   const user = (String(s.telegram || 'ARHIBUSHOP').match(/[A-Za-z0-9_]+(?=\/?$)/) || ['ARHIBUSHOP'])[0];
@@ -250,7 +259,7 @@ async function channelCard(p) {
   const src = p.photos.find(u => !/\.(mp4|webm)$/i.test(u));
   if (!src) return toast('ይህ ምርት ፎቶ የለውም');
   const url = new URL(`./#/p/${p.id}`, location.href).href;
-  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${plain(p.descAm).replace(/^[ \t]*\*[ \t]*/gm, '🎁 ').slice(0, 600)}` : ''}\n\n${contactLines()}`;
+  const caption = `🛍 ${p.nameAm}\n💰 ${money(p.final)} ብር${p.discount ? ` (-${p.discount}%)` : ''}${p.descAm ? `\n\n${(plain(p.descAm).length > 600 ? plain(p.descAm).slice(0, 600) : p.descAm).replace(/^[ \t]*\*[ \t]*/gm, '🎁 ')}` : ''}\n\n${contactLines()}`;
   const el = document.createElement('div'); el.className = 'cardmodal';
   el.innerHTML = `<div class="box"><canvas></canvas><div class="row">${CARD_STYLES.map((s, i) => `<button type="button" class="${i ? 'light' : 'alt'} grow" data-st="${i}">${s.name}</button>`).join('')}</div>
     <textarea rows="5">${esc(caption)}</textarea><button type="button" class="full" data-send>📢 ወደ ቻናል ላክ</button><button type="button" class="light full" data-close>ተው</button></div>`;
@@ -270,7 +279,7 @@ async function channelCard(p) {
     try {
       const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
       image = await upload(new File([blob], 'card.jpg', { type: 'image/jpeg' }));
-      const r = await asAdmin(t => rpc('post_channel', { url: image, caption: el.querySelector('textarea').value, link: url }, t));
+      const r = await asAdmin(t => rpc('post_channel', { url: image, link: url, ...tgCaption(el.querySelector('textarea').value) }, t));
       let res = {};
       for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
       if (!res.status) { el.remove(); return toast('ተልኳል፤ ቻናሉን ይመልከቱ'); }
@@ -562,7 +571,7 @@ async function dzUI() {
       try {
         const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .9));
         image = await upload(new File([blob], 'ad.jpg', { type: 'image/jpeg' }));
-        const r = await asAdmin(t => rpc('post_channel', { url: image, caption: `${plain(dz.text[0])}\n${plain(dz.text[1])}\n\n${contactLines()}`, link: dzSite() + '#/p/home' }, t));
+        const r = await asAdmin(t => rpc('post_channel', { url: image, link: dzSite() + '#/p/home', ...tgCaption(`${dz.text[0]}\n${dz.text[1]}\n\n${contactLines()}`) }, t));
         let res = {};
         for (let i = 0; i < 20 && !res.status; i++) { await new Promise(x => setTimeout(x, 1500)); res = await asAdmin(t => rpc('post_result', { id: r.id }, t)); }
         if (res.status && !res.ok) { removeFiles([image]); throw new Error(res.detail || 'error'); }
@@ -796,7 +805,7 @@ function textTools() {
       bar.append(b);
     }
     (t.closest('label') || t).after(bar); // label ውስጥ ከሆነ መለያው ቁልፉን እንዳይነካ
-    if (!t.closest('.cardmodal')) formatBar(t, bar); // ቴሌግራም caption ቅርጽ አይቀበልም
+    formatBar(t, bar, !!t.closest('.cardmodal')); // ቴሌግራም caption አራቱን ቅርጽ ብቻ ይቀበላል
     // Enter ሲነካ ቀጣዩ ቁጥር በራሱ ይመጣል፤ ባዶ መስመር ላይ Enter ዝርዝሩን ያቆማል
     t.addEventListener('beforeinput', e => {
       if (e.inputType !== 'insertLineBreak') return;
@@ -823,7 +832,7 @@ function format(t, tag, val) {
   t.setSelectionRange(a, a + seg.length);
 }
 const RNAMES = { red: 'ቀይ', orange: 'ብርቱካናማ', gold: 'ወርቃማ', green: 'አረንጓዴ', blue: 'ሰማያዊ', purple: 'ወይንጠጅ', pink: 'ሮዝ', black: 'ጥቁር', white: 'ነጭ' };
-function formatBar(t, after) {
+function formatBar(t, after, telegram) {
   const bar = document.createElement('span'); bar.className = 'fbar';
   const button = (html, label, run) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'light'; b.innerHTML = html; b.setAttribute('aria-label', label);
@@ -842,21 +851,27 @@ function formatBar(t, after) {
   button('<i>I</i>', 'italic', () => format(t, 'i'));
   button('<u>U</u>', 'underline', () => format(t, 'u'));
   button('<s>S</s>', 'strike', () => format(t, 's'));
+  if (!telegram) {
   button('🖍', 'highlight', () => format(t, 'hl'));
   button('↔', 'center', () => format(t, 'center'));
   button('⇥', 'right', () => format(t, 'right'));
+  }
   button('✖', 'clear', () => format(t, ''));
+  if (telegram) return preview(t, bar, after, true);
   pick('ቀለም', Object.entries(RNAMES), 'c');
   pick('መጠን', [['s', 'ትንሽ'], ['', 'መደበኛ'], ['l', 'ትልቅ'], ['xl', 'በጣም ትልቅ']], 'z');
   pick('ፎንት', [['', 'መደበኛ'], ...Object.values(FONTS).flatMap(list => Object.entries(list).map(([k, [n]]) => [k, n]))], 'f');
   const color = document.createElement('input'); color.type = 'color'; color.value = '#e02424'; color.setAttribute('aria-label', 'color');
   color.oninput = e => e.stopPropagation(); color.onchange = e => { e.stopPropagation(); format(t, 'c', color.value); };
   bar.append(color);
+  if (t.dataset.dzx !== undefined) return after.after(bar); // ዲዛይን ላይ ምስሉ ራሱ ቅድመ እይታ ነው
+  preview(t, bar, after);
+}
+function preview(t, bar, after, telegram) {
   after.after(bar);
-  if (t.dataset.dzx !== undefined) return; // ዲዛይን ላይ ምስሉ ራሱ ቅድመ እይታ ነው
   const view = document.createElement('span'); view.className = 'rprev'; view.dataset.raw = 1; // ቋንቋ ቀያሪው እንዳይነካው
   bar.after(view);
-  const show = () => { const on = t.value.search(RICH) >= 0; view.hidden = !on; view.innerHTML = on ? rich(t.value) : ''; };
+  const show = () => { const on = t.value.search(RICH) >= 0; view.hidden = !on; view.innerHTML = on ? rich(telegram ? t.value.replace(/\[\/?(c|z|f|hl|center|right)(=[^\]]*)?\]/g, '') : t.value) : ''; };
   t.addEventListener('input', show); show();
 }
 new MutationObserver(textTools).observe(document.body, { childList: true, subtree: true });
