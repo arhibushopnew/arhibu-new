@@ -285,11 +285,13 @@ async function api(url, { method = 'GET', body = {}, token } = {}) {
   if (method === 'DELETE') return change({ act: 'delete', kind: b, id: c });
   if (b === 'orders') return admin({ ...body, act: 'order', id: c });
   if (b === 'products') {
-    const f = Object.fromEntries([...body].filter(([k]) => k !== 'photos'));
+    const f = Object.fromEntries([...body].filter(([k]) => k !== 'photos' && !k.startsWith('cimg')));
     const files = body.getAll('photos').filter(x => x.size), keep = JSON.parse(f.keep || '[]'); delete f.keep;
     if (keep.length + files.length > 8) throw fail('max');
     const added = []; for (const x of files) added.push(await upload(x, x.type.startsWith('video')));
-    const data = { ...f, hidden: f.hidden === 'true', nameEn: f.nameEn || f.nameAm, descEn: f.descEn || f.descAm, photos: [...keep, ...added].sort((a, b) => /\.(mp4|webm)$/i.test(a) - /\.(mp4|webm)$/i.test(b)) }; // ፎቶ መጀመሪያ፣ ቪዲዮ ኋላ
+    const colors = JSON.parse(f.colors || '[]');
+    for (const [i, col] of colors.entries()) { const x = body.get('cimg' + i); if (x?.size) { col.img = await upload(x); added.push(col.img); } }
+    const data = { ...f, colors, hidden: f.hidden === 'true', nameEn: f.nameEn || f.nameAm, descEn: f.descEn || f.descAm, photos: [...keep, ...added.filter(u => !colors.some(c => c.img === u))].sort((a, b) => /\.(mp4|webm)$/i.test(a) - /\.(mp4|webm)$/i.test(b)) }; // ፎቶ መጀመሪያ፣ ቪዲዮ ኋላ
     try { return await change({ act: 'product', id: c || '', data }); } catch (e) { removeFiles(added); throw e; }
   }
   if (b === 'banners' && c) return admin({ ...body, act: 'banner', id: c });

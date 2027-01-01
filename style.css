@@ -252,3 +252,12 @@ footer img{border-radius:50%}
 .rprev{display:block;white-space:pre-wrap;overflow-wrap:anywhere;border:1px dashed var(--line);border-radius:12px;padding:10px;margin:0 0 10px;background:#fff;color:#44506b;font-weight:400}
 .rprev[hidden]{display:none}
 .cardmodal .fbar button{width:48px;height:36px;padding:0;margin:0}
+
+/* ከለር ምርጫ */
+.colors{margin:12px 0}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{display:flex;align-items:center;gap:6px;background:#fff;color:#10204a;border:2px solid var(--line);border-radius:30px;padding:6px 12px;font-weight:700}
+.chip img{width:34px;height:34px;object-fit:cover;border-radius:50%}.chip i{width:18px;height:18px;border-radius:50%;border:1px solid #0003}
+.chip.on{border-color:var(--blue);box-shadow:0 0 0 3px #0757d833}
+.cbig{width:100%;max-height:320px;object-fit:contain;border-radius:14px;background:#fff}
+.crow{border:1px solid var(--line);border-radius:14px;padding:8px;margin:8px 0}
+.crow .row{align-items:center}#view .crow input[type=color]{width:44px;min-width:44px;height:38px;padding:2px}#view .crow input.grow{min-width:0}

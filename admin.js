@@ -75,6 +75,7 @@ products: () => { const p = D.products.find(x=>x.id===edit) || {photos:[],stock:
   <div class="row"><label class="grow">ዋጋ<input name="price" type="number" min="1" step="0.01" required value="${p.price??''}"></label><label class="grow">ቅናሽ %<input name="discount" type="number" min="0" max="90" value="${p.discount}"></label><label class="grow">ክምችት<input name="stock" type="number" min="0" required value="${p.stock}"></label></div>
   <div class="row">${p.photos.map(u=>`<label>${/\.(mp4|webm)$/i.test(u) ? `<video class="thumb" src="${esc(u)}#t=0.1" muted preload="metadata"></video>` : `<img class="thumb" src="${esc(u)}">`}<br><input type="checkbox" class="keep" value="${esc(u)}" checked>አቆይ</label>`).join('')}</div>
   <label>ፎቶና ቪዲዮ (እስከ 8፤ ቪዲዮ እስከ 2 ደቂቃ)<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,video/*" multiple></label>
+  <h3>🎨 ከለሮች (አማራጭ፤ እስከ 12)</h3><div id="colors">${(p.colors||[]).map(colorRow).join('')}</div><button type="button" class="light full" data-addcolor>＋ ከለር ጨምር</button>
   <label><input type="checkbox" id="hid" ${p.hidden?'checked':''}>ደብቅ</label><button class="full">አስቀምጥ</button>${edit?'<button type="button" class="light full" data-edit="">ሰርዝ (ማስተካከሉን)</button>':''}</form>
   ${D.products.map(p=>`<div class="box row">${p.photos[0]?(/\.(mp4|webm)$/i.test(p.photos[0])?`<video class="thumb" src="${esc(p.photos[0])}#t=0.1" muted preload="metadata"></video>`:`<img class="thumb" src="${esc(p.photos[0])}">`):''}<div class="grow"><b>${esc(p.nameAm)}</b> ${p.hidden?'(የተደበቀ)':''}<br>${money(p.final)} ብር · ክምችት ${p.stock}</div><button class="light" data-post="${p.id}" title="ወደ ቻናል ላክ">📢</button><button class="alt" data-edit="${p.id}">✏️</button><button class="light" data-del="/products/${p.id}">🗑</button></div>`).join('')}`; },
 banners: () => `<form class="box" id="welcome"><h3>🔊 የእንኳን ደህና መጡ / ማስታወቂያ ድምፅ (እስከ 2 ደቂቃ)</h3>${D.settings.welcomeAudio === undefined ? '<p>መጀመሪያ welcome.sql ያስኪዱ</p>' : `${D.settings.welcomeAudio ? `<audio controls src="${esc(D.settings.welcomeAudio)}"></audio><button type="button" class="light" data-nowelcome>🗑 አጥፋ</button>` : ''}<input type="hidden" name="old" value="${esc(D.settings.welcomeAudio)}"><input type="file" name="file" required accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button>`}</form><form class="box" id="banner"><h3>ባነር (16:9፣ እስከ 10) — ${D.banners.length}/10</h3><input type="file" name="file" required accept="image/jpeg,image/png,image/webp,video/*,audio/mpeg,audio/mp4,audio/x-m4a,audio/ogg,.mp3,.m4a"><button>ጫን</button><p>ቪዲዮና ኦዲዮ፦ እስከ 2 ደቂቃ፣ 50MB። ዳታ ለመቆጠብ ከ20MB በታች ቢሆን ይመረጣል።</p></form>
@@ -169,7 +170,13 @@ document.addEventListener('submit', async e => {
     else if (f.classList.contains('reply')) await call('/chat','POST',{...obj, device:f.dataset.device});
     else if (f.id === 'theme') await call('/settings','PUT',obj);
     else if (f.id === 'background') await call('/background','POST',fd);
-    else if (f.id === 'product') { fd.set('keep', JSON.stringify($$('.keep:checked',f).map(x=>x.value))); fd.set('hidden', $('#hid',f).checked); await call('/products'+(edit?'/'+edit:''),'POST',fd); edit = null; }
+    else if (f.id === 'product') { fd.set('keep', JSON.stringify($$('.keep:checked',f).map(x=>x.value))); fd.set('hidden', $('#hid',f).checked);
+      const before = (D.products.find(x => x.id === edit)?.colors || []).map(c => c.img).filter(Boolean), kept = [];
+      fd.set('colors', JSON.stringify($$('.crow', f).filter(r => $('.cam', r).value.trim()).map((r, i) => {
+        const file = $('.cfile', r).files[0], img = file ? '' : r.dataset.img; if (file) fd.set('cimg' + i, file); if (img) kept.push(img);
+        return { am: $('.cam', r).value.trim().replace(/~/g, ''), en: $('.cen', r).value.trim(), hex: $('.chex', r).value, img };
+      })));
+      await call('/products'+(edit?'/'+edit:''),'POST',fd); edit = null; removeFiles(before.filter(u => !kept.includes(u))); }
     else if (f.id === 'welcome') await call('/welcome','POST',fd);
     else if (f.id === 'banner') await call('/banners','POST',fd);
     else if (f.id === 'logo') await call('/logo','POST',fd);
@@ -875,3 +882,16 @@ function preview(t, bar, after, telegram) {
   t.addEventListener('input', show); show();
 }
 new MutationObserver(textTools).observe(document.body, { childList: true, subtree: true });
+
+// ===== የምርት ከለሮች =====
+function colorRow(c = {}) {
+  return `<div class="crow" data-img="${esc(c.img || '')}"><div class="row"><input type="color" class="chex" value="${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#0757d8'}" aria-label="ቀለም">
+    <input class="grow cam" placeholder="የከለሩ ስም (ቀይ)" value="${esc(c.am)}" maxlength="30"><input class="grow cen" placeholder="Name (Red)" value="${esc(c.en)}" maxlength="30"><button type="button" class="light" data-delcolor aria-label="ሰርዝ">✖</button></div>
+    <div class="row">${c.img ? `<img class="thumb" src="${esc(c.img)}">` : ''}<label class="grow">የዚህ ከለር ፎቶ (አማራጭ)<input type="file" class="cfile" accept="image/jpeg,image/png,image/webp"></label></div></div>`;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-delcolor]')) return e.target.closest('.crow').remove();
+  if (!e.target.closest('[data-addcolor]')) return;
+  if ($$('#colors .crow').length >= 12) return toast('ከፍተኛው ቁጥር ደርሷል');
+  $('#colors').insertAdjacentHTML('beforeend', colorRow());
+});
