@@ -22,8 +22,8 @@ function colorPicker(p) {
   const car = list.some(c => c.img) ? `<div class="car"><div class="ctrack">${list.map((c, i) => `<div class="cslide ${on(c)}" data-am="${esc(c.am)}">
     ${c.img ? `<img src="${esc(c.img)}" alt="${esc(colorName(p, c.am))}" loading="lazy">` : `<span class="cblank" style="background:${swatch(c)}"></span>`}
     <div class="cname">${c.hex ? `<i style="background:${swatch(c)}"></i>` : ''}${esc(colorName(p, c.am))}<small>${i + 1} / ${list.length}</small></div>
-    <button type="button" class="csel" data-color="${esc(c.am)}"><span class="no">${am ? 'ይህን እመርጣለሁ' : 'Choose this one'}</span><span class="yes">✓ ${am ? 'ተመርጧል' : 'Selected'}</span></button></div>`).join('')}</div>
-    ${list.length > 1 ? `<button type="button" class="cnav prev" data-cgo="-1" aria-label="previous">‹</button><button type="button" class="cnav next" data-cgo="1" aria-label="next">›</button>` : ''}</div>` : '';
+    <button type="button" class="csel" data-color="${esc(c.am)}"><span class="no">${am ? 'ይሄን ምረጥ' : 'Select this one'}</span><span class="yes">✓ ${am ? 'ተመርጧል' : 'Selected'}</span></button></div>`).join('')}</div>
+    ${list.length > 1 ? `<button type="button" class="cnav prev" data-cgo="-1" aria-label="previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><button type="button" class="cnav next" data-cgo="1" aria-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>` : ''}</div>` : '';
   return `<div class="colors"><b>${am ? 'ይምረጡ' : 'Choose one'} (${list.length})</b>${car}<div class="chips">${list.map(c => `<button type="button" class="chip ${on(c)}" data-color="${esc(c.am)}">${c.hex ? `<i style="background:${swatch(c)}"></i>` : ''}${esc(colorName(p, c.am))}</button>`).join('')}</div></div>`;
 }
 const slideTo = (am, smooth) => { const t = $('.ctrack'), el = t && $$('.cslide', t).find(x => x.dataset.am === am); if (el) t.scrollTo({ left: el.offsetLeft - t.offsetLeft, behavior: smooth ? 'smooth' : 'auto' }); };
