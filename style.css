@@ -261,3 +261,13 @@ footer img{border-radius:50%}
 .cbig{width:100%;max-height:320px;object-fit:contain;border-radius:14px;background:#fff}
 .crow{border:1px solid var(--line);border-radius:14px;padding:8px;margin:8px 0}
 .crow .row{align-items:center}#view .crow input[type=color]{width:44px;min-width:44px;height:38px;padding:2px}#view .crow input.grow{min-width:0}
+
+/* ‹ › የምርጫ ማሳያ */
+.car{position:relative;margin:8px 0}.ctrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.ctrack::-webkit-scrollbar{display:none}
+.cslide{flex:0 0 100%;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;text-align:center}
+.cslide img,.cblank{width:100%;height:340px;object-fit:contain;border-radius:14px;background:#fff;display:block}
+.cname{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800}.cname i{width:18px;height:18px;border-radius:50%;border:1px solid #0003}.cname small{color:#667;font-weight:600}
+.car .csel{background:#fff!important;color:var(--blue)!important;border:2px solid var(--blue);border-radius:30px;padding:11px;font-weight:800}
+.car .csel .yes,.car .cslide.on .csel .no{display:none}.car .cslide.on .csel{background:#00924a!important;border-color:#00924a;color:#fff!important}.car .cslide.on .csel .yes{display:inline}
+.car .cnav{position:absolute;top:148px;width:44px;height:44px;padding:0;border-radius:50%;background:#000a!important;color:#fff!important;font-size:1.6rem;line-height:1}
+.car .cnav.prev{left:6px}.car .cnav.next{right:6px}

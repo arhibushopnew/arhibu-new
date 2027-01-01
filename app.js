@@ -13,19 +13,33 @@ const prod = id => S.products.find(p => p.id === pid(id));
 const picked = {};
 const colorsOf = p => Array.isArray(p.colors) ? p.colors.filter(c => c && c.am) : [];
 const colorName = (p, am) => { const c = colorsOf(p).find(x => x.am === am); return c ? (lang === 'en' && c.en) || c.am : am; };
+const swatch = c => /^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#888';
+// ፎቶ ያላቸው ምርጫዎች፦ ‹ › እየተደረገ (ወይም በጣት እየተንሸራተተ) ይታያሉ
 function colorPicker(p) {
   const list = colorsOf(p); if (!list.length) return '';
   if (list.length === 1) picked[p.id] = list[0].am;
-  const on = list.find(c => c.am === picked[p.id]);
-  return `<div class="colors"><b>${lang === 'am' ? 'ከለር ይምረጡ' : 'Choose a colour'}</b><div class="chips">${list.map(c => `<button type="button" class="chip ${c === on ? 'on' : ''}" data-color="${esc(c.am)}" data-img="${esc(c.img || '')}">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy">` : ''}<i style="background:${/^#[0-9a-f]{6}$/i.test(c.hex) ? c.hex : '#888'}"></i>${esc(colorName(p, c.am))}</button>`).join('')}</div>
-  <img class="cbig" alt="" ${on?.img ? `src="${esc(on.img)}"` : 'hidden'}></div>`;
+  const on = c => c.am === picked[p.id] ? 'on' : '', am = lang === 'am';
+  const car = list.some(c => c.img) ? `<div class="car"><div class="ctrack">${list.map((c, i) => `<div class="cslide ${on(c)}" data-am="${esc(c.am)}">
+    ${c.img ? `<img src="${esc(c.img)}" alt="${esc(colorName(p, c.am))}" loading="lazy">` : `<span class="cblank" style="background:${swatch(c)}"></span>`}
+    <div class="cname">${c.hex ? `<i style="background:${swatch(c)}"></i>` : ''}${esc(colorName(p, c.am))}<small>${i + 1} / ${list.length}</small></div>
+    <button type="button" class="csel" data-color="${esc(c.am)}"><span class="no">${am ? 'ይህን እመርጣለሁ' : 'Choose this one'}</span><span class="yes">✓ ${am ? 'ተመርጧል' : 'Selected'}</span></button></div>`).join('')}</div>
+    ${list.length > 1 ? `<button type="button" class="cnav prev" data-cgo="-1" aria-label="previous">‹</button><button type="button" class="cnav next" data-cgo="1" aria-label="next">›</button>` : ''}</div>` : '';
+  return `<div class="colors"><b>${am ? 'ይምረጡ' : 'Choose one'} (${list.length})</b>${car}<div class="chips">${list.map(c => `<button type="button" class="chip ${on(c)}" data-color="${esc(c.am)}">${c.hex ? `<i style="background:${swatch(c)}"></i>` : ''}${esc(colorName(p, c.am))}</button>`).join('')}</div></div>`;
 }
+const slideTo = (am, smooth) => { const t = $('.ctrack'), el = t && $$('.cslide', t).find(x => x.dataset.am === am); if (el) t.scrollTo({ left: el.offsetLeft - t.offsetLeft, behavior: smooth ? 'smooth' : 'auto' }); };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cgo]'); if (!b) return;
+  const t = $('.ctrack'), n = t.children.length, now = Math.round(t.scrollLeft / t.clientWidth);
+  t.scrollTo({ left: ((now + Number(b.dataset.cgo) + n) % n) * t.clientWidth, behavior: 'smooth' });
+});
 const oops = e => toast(T[lang]['err_' + e.message] || t('err_error'));
 const stockTag = p => p.stock < 1 ? `<span class="out">${t('out')}</span>` : p.stock <= 5 ? `<span class="low">⚠ ${t('low').replace('{n}',p.stock)}</span>` : '';
 const priceTag = p => `<div class="price"><b>${etb(p.final)}</b>${p.discount ? `<s>${money(p.price)}</s>` : ''}</div>`;
 const VIDEO = /\.(mp4|webm)$/i;
+// ዋና ፎቶ የሌለው ምርት ዝርዝር ላይ የመጀመሪያውን ምርጫ ፎቶ ያሳያል
+const cover = p => p.photos[0] || (Array.isArray(p.colors) ? p.colors.find(c => c.img)?.img : '');
 const photo = (u,p) => u && VIDEO.test(u) ? `<video src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video>` : u ? `<img src="${esc(u)}" alt="${esc(L(p,'nameAm','nameEn'))}" loading="lazy">` : '🛍️';
-const card = p => `<div class="card"><a href="#/p/${p.id}"><div class="frame">${photo(p.photos[0],p)}</div></a>${p.discount?`<span class="off">-${p.discount}%</span>`:''}
+const card = p => `<div class="card"><a href="#/p/${p.id}"><div class="frame">${photo(cover(p),p)}</div></a>${p.discount?`<span class="off">-${p.discount}%</span>`:''}
 <button class="heart" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button><a href="#/p/${p.id}">${esc(L(p,'nameAm','nameEn'))}</a>
 ${p.count?`<span class="stars">★ ${p.rating.toFixed(1)} <span class="mut">(${p.count})</span></span>`:''}${priceTag(p)}${stockTag(p)}
 <button class="alt" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button></div>`;
@@ -142,9 +156,11 @@ function detail(id) {
   const p = prod(id); if (!p) return `<p>${t('err_gone')}</p>`;
   loadReviews(id);
   const share = (k, label) => `<button type="button" class="sh-${k}" data-pshare="${k}" data-id="${p.id}">${ico(SHARE_ICONS[k])}<span>${label}</span></button>`;
-  return `<div class="pd"><div class="gallery">${(p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
+  const top = !p.photos.length && colorsOf(p).some(c => c.img);
+  if (picked[p.id]) setTimeout(() => slideTo(picked[p.id]));
+  return `<div class="pd">${top ? `<div class="box">${colorPicker(p)}</div>` : ''}<div class="gallery" ${top ? 'hidden' : ''}>${(top?[]:p.photos.length?p.photos:['']).map(u=>`<div class="frame">${VIDEO.test(u) ? `<video data-auto src="${esc(u)}" muted loop playsinline preload="metadata"></video><button class="snd" data-mute aria-label="sound">🔇</button>` : photo(u,p)}</div>`).join('')}</div>
   <div class="box pinfo"><h2>${esc(L(p,'nameAm','nameEn'))}</h2><div class="pline">${priceTag(p)} ${p.discount?`<span class="low">-${p.discount}%</span>`:''} ${stockTag(p)}</div>
-  ${plainDesc(p)?`<p class="pdesc">${rich(plainDesc(p))}</p>`:''}${offers(p)}${colorPicker(p)}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
+  ${plainDesc(p)?`<p class="pdesc">${rich(plainDesc(p))}</p>`:''}${offers(p)}${top ? '' : colorPicker(p)}<div class="row buy"><button class="grow" data-add="${p.id}" ${p.stock<1?'disabled':''}>${svg('cart')} ${t('add')}</button><button class="light" data-wish="${p.id}">${wish.includes(p.id)?'♥':'♡'}</button></div></div>
   <div class="box"><h3>${t('shareit')}</h3><div class="shares">${share('tg','Telegram')}${share('wa','WhatsApp')}${share('photo',t('sharephoto'))}</div></div>
   <div class="box"><h3>${t('reviews')}</h3><div id="rev"></div>${user?`<details><summary class="btn light">${t('write')}</summary><form id="rform" data-id="${p.id}"><select name="stars">${[5,4,3,2,1].map(n=>`<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select><textarea name="text" rows="2"></textarea><button>${t('submit')}</button></form></details>`:`<a class="btn light" href="#/account">${t('needlogin')}</a>`}</div></div>`;
 }
@@ -159,7 +175,7 @@ document.addEventListener('click', async e => {
   if (to === 'tg') return void window.open(`https://t.me/share/url?url=${enc(url)}&text=${enc(text)}`, '_blank', 'noopener');
   if (to === 'wa') return void window.open(`https://wa.me/?text=${enc(`${text}\n👉 ${url}`)}`, '_blank', 'noopener');
   // ከነፎቶው፦ የስልኩን ማጋሪያ ይከፍታል
-  const full = `${text}\n👉 ${url}`, photo = p.photos.find(u => !VIDEO.test(u));
+  const full = `${text}\n👉 ${url}`, photo = p.photos.find(u => !VIDEO.test(u)) || cover(p);
   try {
     let files = [];
     if (photo && navigator.canShare) {
@@ -381,8 +397,9 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-add],[data-color],[data-wish],[data-qty],[data-cat],[data-copy],#lang,#share,#logout,#install'); if (!b) return;
   const d = b.dataset;
   if (d.color !== undefined) { // ገጹን ሳይቀይር ምርጫውን ያሳያል
-    picked[pid(location.hash.split('/')[2])] = d.color; $$('.chip').forEach(x => x.classList.toggle('on', x === b));
-    const big = $('.cbig'); big.hidden = !d.img; if (d.img) big.src = d.img; return; }
+    picked[pid(location.hash.split('/')[2])] = d.color;
+    $$('.chip').forEach(x => x.classList.toggle('on', x.dataset.color === d.color)); $$('.cslide').forEach(x => x.classList.toggle('on', x.dataset.am === d.color));
+    if (b.classList.contains('chip')) slideTo(d.color, true); return; }
   if (d.add) { const p = prod(d.add), list = colorsOf(p);
     if (list.length === 1) picked[p.id] = list[0].am;
     const onPage = location.hash === '#/p/' + p.id, color = onPage || list.length === 1 ? picked[p.id] : '';
